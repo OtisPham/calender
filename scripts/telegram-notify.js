@@ -82,6 +82,28 @@ function getEventsForDate(dateInfo, scheduleData) {
     return { events, lunarStr };
 }
 
+function formatCurrency(val) {
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val || 0);
+}
+
+function formatTeachingLine(ev) {
+    const timeRange = `${ev.startTime} - ${ev.endTime}`;
+    const courseName = ev.courseTitle || ev.title || 'Lớp dạy';
+    const sessionNum = ev.weekNumber ? `Buổi ${ev.weekNumber}/14` : '';
+    const jobLabel = ev.jobType === 'trial' ? '🎯 Trial' : ev.jobType === 'makeup' ? '🔄 Dạy bù' : (ev.role === 'TA' ? '🧑‍🏫 TA' : '👨‍🏫 LEC');
+    const branchText = ev.branch ? escapeHTML(ev.branch) : 'MindX';
+    const roomText = (ev.location && ev.location !== ev.branch) ? ` (${escapeHTML(ev.location)})` : '';
+    const studentText = ev.studentCount ? `${ev.studentCount} HS` : '';
+    const salaryText = ev.salaryInfo && ev.salaryInfo.salary ? formatCurrency(ev.salaryInfo.salary) : '';
+
+    let line = `📚 <b>[${timeRange}] ${escapeHTML(courseName)}</b>`;
+    if (sessionNum) line += ` — <b>${sessionNum}</b>`;
+    line += `\n   • ${jobLabel}${studentText ? ` (${studentText})` : ''} | 🏢 ${branchText}${roomText}`;
+    if (salaryText) line += `\n   • 💰 Lương buổi này: <b>${salaryText}</b>`;
+    if (ev.note) line += `\n   • 📝 Ghi chú: <i>${escapeHTML(ev.note)}</i>`;
+    return line + '\n';
+}
+
 function formatTelegramDigest(dateInfo, scheduleData, heading) {
     const { events, lunarStr } = getEventsForDate(dateInfo, scheduleData);
     if (events.length === 0) return null;
@@ -97,8 +119,7 @@ function formatTelegramDigest(dateInfo, scheduleData, heading) {
         } else if (ev.type === 'sam_hoi') {
             msg += `📿 <b>[${timeRange}] ${escapeHTML(ev.title)}</b>\n`;
         } else if (ev.category === 'teaching') {
-            const branch = ev.branch ? ` | 🏢 ${escapeHTML(ev.branch)}` : '';
-            msg += `📚 <b>[${timeRange}] ${escapeHTML(ev.title)}</b>${branch}\n`;
+            msg += formatTeachingLine(ev);
         } else {
             const loc = ev.location ? ` (${escapeHTML(ev.location)})` : '';
             msg += `📌 <b>[${timeRange}] ${escapeHTML(ev.title)}</b>${loc}\n`;

@@ -2372,7 +2372,28 @@ async function sendTelegramMessage(htmlText, customToken = null, customChatId = 
     }
 }
 
-function buildDayScheduleTelegramText(dateStr, headingPrefix = '📅 LỊCH TRÌNH NGÀY') {
+function formatTeachingSessionTelegramLine(ev) {
+    const timeRange = `${ev.startTime} - ${ev.endTime}`;
+    const courseName = ev.courseTitle || ev.title || 'Lớp dạy';
+    const sessionNum = ev.weekNumber ? `Buổi ${ev.weekNumber}/14` : '';
+    const jobLabel = ev.jobType === 'trial' ? '🎯 Trial' : ev.jobType === 'makeup' ? '🔄 Dạy bù' : (ev.role === 'TA' ? '🧑‍🏫 TA' : '👨‍🏫 LEC');
+    const branchText = ev.branch ? escapeTelegramHTML(ev.branch) : 'MindX';
+    const roomText = (ev.location && ev.location !== ev.branch) ? ` (${escapeTelegramHTML(ev.location)})` : '';
+    const studentText = ev.studentCount ? `${ev.studentCount} HS` : '';
+    const salaryText = ev.salaryInfo ? formatCurrency(ev.salaryInfo.salary) : '';
+
+    let line = `📚 <b>[${timeRange}] ${escapeTelegramHTML(courseName)}</b>`;
+    if (sessionNum) line += ` — <b>${sessionNum}</b>`;
+    line += `\n   • ${jobLabel}${studentText ? ` (${studentText})` : ''} | 🏢 ${branchText}${roomText}`;
+    if (salaryText) line += `\n   • 💰 Lương buổi này: <b>${salaryText}</b>`;
+    if (ev.note) line += `\n   • 📝 Ghi chú: <i>${escapeTelegramHTML(ev.note)}</i>`;
+    if (ev.status === 'danger') {
+        line += `\n   • ⚠️ <i>Cảnh báo: ${escapeTelegramHTML(ev.statusMessage)}</i>`;
+    }
+    return line + '\n';
+}
+
+function buildDayScheduleTelegramText(dateStr, headingPrefix = '📅 LỊCH TRÌNH NGÀY', emptyText = '✨ Ngày này chưa có sự kiện hay buổi dạy nào.') {
     const dObj = parseDateISO(dateStr);
     const dayName = getDayOfWeekName(dObj);
     let lunarStr = '';
@@ -2389,7 +2410,7 @@ function buildDayScheduleTelegramText(dateStr, headingPrefix = '📅 LỊCH TRÌ
     msg += `────────────────────\n`;
 
     if (events.length === 0) {
-        msg += `✨ Hôm nay chưa có sự kiện hay buổi dạy nào.\n`;
+        msg += `${emptyText}\n`;
         return msg;
     }
 
@@ -2400,10 +2421,7 @@ function buildDayScheduleTelegramText(dateStr, headingPrefix = '📅 LỊCH TRÌ
         } else if (ev.type === 'sam_hoi') {
             msg += `📿 <b>[${timeRange}] ${escapeTelegramHTML(ev.title)}</b>\n`;
         } else if (ev.category === 'teaching') {
-            const branchInfo = ev.branch ? ` | 🏢 ${escapeTelegramHTML(ev.branch)}` : '';
-            const salaryInfo = ev.salaryInfo ? ` | 💰 ${formatCurrency(ev.salaryInfo.salary)}` : '';
-            const conflictWarn = ev.status === 'danger' ? `\n   ⚠️ <i>Cảnh báo: ${escapeTelegramHTML(ev.statusMessage)}</i>` : '';
-            msg += `📚 <b>[${timeRange}] ${escapeTelegramHTML(ev.title)}</b>${branchInfo}${salaryInfo}${conflictWarn}\n`;
+            msg += formatTeachingSessionTelegramLine(ev);
         } else {
             const loc = ev.location ? ` (${escapeTelegramHTML(ev.location)})` : '';
             msg += `📌 <b>[${timeRange}] ${escapeTelegramHTML(ev.title)}</b>${loc}\n`;
@@ -2433,9 +2451,15 @@ function buildUpcomingDaysTelegramText(days = 7) {
         }
         msg += `\n<b>▸ ${getDayOfWeekName(d)} ${formatDateVN(dateStr)}${lunarTag}:</b>\n`;
         events.forEach(ev => {
-            const icon = ev.type === 'phong_sanh' ? '🕊️' : ev.type === 'sam_hoi' ? '📿' : ev.category === 'teaching' ? '📚' : '📌';
-            const branch = ev.branch ? ` • ${escapeTelegramHTML(ev.branch)}` : '';
-            msg += `  ${icon} ${ev.startTime}-${ev.endTime}: ${escapeTelegramHTML(ev.title)}${branch}\n`;
+            if (ev.category === 'teaching') {
+                const courseName = ev.courseTitle || ev.title;
+                const sessionTag = ev.weekNumber ? ` (Buổi ${ev.weekNumber}/14)` : '';
+                const branch = ev.branch ? ` • 🏢 ${escapeTelegramHTML(ev.branch)}` : '';
+                msg += `  📚 ${ev.startTime}-${ev.endTime}: <b>${escapeTelegramHTML(courseName)}</b>${sessionTag}${branch}\n`;
+            } else {
+                const icon = ev.type === 'phong_sanh' ? '🕊️' : ev.type === 'sam_hoi' ? '📿' : '📌';
+                msg += `  ${icon} ${ev.startTime}-${ev.endTime}: ${escapeTelegramHTML(ev.title)}\n`;
+            }
         });
     }
 
@@ -2474,6 +2498,25 @@ async function sendTodayToTelegram() {
     if (res.ok) {
         setTelegramFeedback('✅ Đã gửi Lịch Hôm Nay lên Telegram!', true);
         showToast('Đã gửi lịch hôm nay lên Telegram!', 'success');
+    } else {
+        setTelegramFeedback(`❌ Gửi thất bại: <b>${escapeTelegramHTML(res.error)}</b>`, false);
+    }
+}
+
+async function sendTomorrowToTelegram() {
+    readTelegramInputsIntoState();
+    saveStorage();
+    updateTelegramHeaderIndicator();
+
+    const now = new Date();
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const tomorrowStr = formatDateISO(tomorrow);
+    const text = buildDayScheduleTelegramText(tomorrowStr, '🌙 NHẮC LỊCH NGÀY MAI:', '✨ Ngày mai chưa có buổi dạy hay sự kiện nào.');
+    setTelegramFeedback('⏳ Đang gửi nhắc lịch ngày mai tới Telegram...', true);
+    const res = await sendTelegramMessage(text);
+    if (res.ok) {
+        setTelegramFeedback('✅ Đã gửi Nhắc Lịch Ngày Mai lên Telegram!', true);
+        showToast('Đã gửi nhắc lịch ngày mai lên Telegram!', 'success');
     } else {
         setTelegramFeedback(`❌ Gửi thất bại: <b>${escapeTelegramHTML(res.error)}</b>`, false);
     }
@@ -2569,5 +2612,6 @@ window.toggleTelegramTokenVisibility = toggleTelegramTokenVisibility;
 window.saveTelegramSettings = saveTelegramSettings;
 window.testTelegramConnection = testTelegramConnection;
 window.sendTodayToTelegram = sendTodayToTelegram;
+window.sendTomorrowToTelegram = sendTomorrowToTelegram;
 window.sendUpcomingToTelegram = sendUpcomingToTelegram;
 window.exportScheduleForGitHubActions = exportScheduleForGitHubActions;
