@@ -32,6 +32,7 @@ jobs:
           node -c amlich.js
           node -c app.js
           node -c sw.js
+          node -c scripts/telegram-notify.js
           echo "JavaScript syntax check passed!"
 
   deploy:

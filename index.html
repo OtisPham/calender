@@ -101,6 +101,12 @@
                         <span>Cài Đặt App</span>
                     </button>
 
+                    <button onclick="openTelegramModal()" id="btn-telegram-header" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-white font-semibold text-xs border border-sky-300/30 transition-all flex items-center gap-1.5 relative" title="Cài đặt & Gửi thông báo lịch qua Telegram">
+                        <span>✈️</span>
+                        <span class="hidden sm:inline">Telegram</span>
+                        <span id="tg-status-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+                    </button>
+
                     <button onclick="exportToICal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-all flex items-center gap-1.5" title="Xuất file .ics để đồng bộ Google Calendar hoặc Apple Calendar">
                         <span>📅</span>
                         <span class="hidden md:inline">Đồng Bộ</span> .ics
@@ -679,11 +685,114 @@
         </div>
     </div>
 
+    <!-- MODAL 3: CÀI ĐẶT & THÔNG BÁO TELEGRAM -->
+    <div id="telegram-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-2xl rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-2 sm:my-8 max-h-[94vh] sm:max-h-[90vh] flex flex-col duration-200">
+            <div class="px-4 sm:px-6 py-3.5 sm:py-4 bg-gradient-to-r from-sky-700 to-cyan-700 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">✈️</span>
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg">Thông Báo Lịch Qua Telegram</h3>
+                        <p class="text-[11px] sm:text-xs text-sky-100">Gửi lịch Âm (Phóng Sanh, Sám Hối), Lịch Dạy & Sự Kiện trực tiếp về Telegram</p>
+                    </div>
+                </div>
+                <button onclick="closeTelegramModal()" class="text-sky-100 hover:text-white p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
+                <!-- Hướng dẫn nhanh -->
+                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-xs text-sky-900 space-y-1.5">
+                    <div class="font-bold flex items-center gap-1.5 text-sky-950">
+                        <span>💡</span>
+                        <span>Cách lấy Bot Token & Chat ID trong 1 phút:</span>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1 text-[11px] sm:text-xs text-sky-800">
+                        <li>Mở Telegram, nhắn <code>/newbot</code> cho <b>@BotFather</b> để tạo bot và copy <b>Bot Token</b>.</li>
+                        <li>Nhắn tin cho bot vừa tạo (bấm <b>Start</b>), sau đó nhắn cho <b>@userinfobot</b> để lấy <b>Chat ID</b> của bạn.</li>
+                        <li><i>Mẹo chạy tự động 24/7 (kể cả khi tắt trình duyệt):</i> Thêm 2 Secrets <code>TELEGRAM_BOT_TOKEN</code> & <code>TELEGRAM_CHAT_ID</code> vào GitHub Repo Settings &rarr; Secrets &rarr; Actions.</li>
+                    </ol>
+                </div>
+
+                <!-- Form cấu hình -->
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Telegram Bot Token</label>
+                        <div class="flex items-center gap-2">
+                            <input type="password" id="tg-bot-token" placeholder="Ví dụ: 7123456789:AAHxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-sky-500 outline-none">
+                            <button type="button" onclick="toggleTelegramTokenVisibility()" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-600" title="Hiện / Ẩn Token">👁️</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Telegram Chat ID</label>
+                        <input type="text" id="tg-chat-id" placeholder="Ví dụ: 123456789 (hoặc -100... nếu là nhóm)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+
+                    <div class="space-y-2 pt-1">
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition-colors">
+                            <input type="checkbox" id="tg-auto-on-create" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500">
+                            <span class="text-xs font-medium text-slate-700">Tự động báo về Telegram ngay khi tạo <b>Lớp Mới (14 tuần)</b> hoặc <b>Sự kiện cá nhân</b></span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition-colors">
+                            <input type="checkbox" id="tg-auto-daily-open" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500">
+                            <span class="text-xs font-medium text-slate-700">Tự động gửi tóm tắt <b>Lịch Hôm Nay</b> mỗi ngày khi mở trang web (1 lần/ngày)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="tg-feedback-box" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+
+                <!-- Các nút hành động gửi ngay -->
+                <div class="pt-2 border-t border-slate-100 space-y-2.5">
+                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Gửi thông báo ngay từ trình duyệt:</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <button type="button" onclick="testTelegramConnection()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-200 transition-all flex items-center justify-center gap-1.5">
+                            <span>🧪</span>
+                            <span>Gửi Tin Thử</span>
+                        </button>
+                        <button type="button" onclick="sendTodayToTelegram()" class="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition-all flex items-center justify-center gap-1.5">
+                            <span>📅</span>
+                            <span>Gửi Lịch Hôm Nay</span>
+                        </button>
+                        <button type="button" onclick="sendUpcomingToTelegram()" class="px-3 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-xs border border-sky-200 transition-all flex items-center justify-center gap-1.5">
+                            <span>📆</span>
+                            <span>Gửi Lịch 7 Ngày Tới</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Đồng bộ lịch dạy lên GitHub Actions -->
+                <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-xs text-amber-900">
+                        <div class="font-bold">🤖 Nhắc lịch tự động 06:00 & 19:00 trên GitHub Actions</div>
+                        <p class="text-[11px] text-amber-800 mt-0.5">Lịch Âm (Phóng Sanh, Sám Hối) được tính tự động. Để GitHub nhắc thêm cả <b>Lịch Dạy & Sự Kiện Cá Nhân</b>, hãy tải file <code>schedule.json</code> và lưu vào <code>data/schedule.json</code> trên GitHub.</p>
+                    </div>
+                    <button type="button" onclick="exportScheduleForGitHubActions()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition-all flex-shrink-0 flex items-center justify-center gap-1.5">
+                        <span>📥</span>
+                        <span>Tải schedule.json</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="px-4 sm:px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button type="button" onclick="closeTelegramModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition-colors">
+                    Đóng
+                </button>
+                <button type="button" onclick="saveTelegramSettings()" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 shadow-sm transition-all flex items-center gap-1.5">
+                    <span>💾</span>
+                    <span>Lưu Cài Đặt</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- TOAST NOTIFICATION CONTAINER -->
     <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-2xl text-sm font-semibold transition-all duration-300 z-50 transform translate-y-10 opacity-0 pointer-events-none"></div>
 
     <!-- SCRIPTS (Kèm versioning để luôn tải mã nguồn mới nhất) -->
-    <script src="amlich.js?v=9"></script>
-    <script src="app.js?v=9"></script>
+    <script src="amlich.js?v=10"></script>
+    <script src="app.js?v=10"></script>
 </body>
 </html>

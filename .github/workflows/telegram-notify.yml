@@ -1,0 +1,38 @@
+name: Telegram Calendar Notifications
+
+on:
+  schedule:
+    # 06:00 sáng (UTC+7) = 23:00 UTC ngày hôm trước
+    - cron: '0 23 * * *'
+    # 19:00 tối (UTC+7) = 12:00 UTC cùng ngày (nhắc trước lịch ngày mai)
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Chế độ gửi thông báo (auto / morning / evening)'
+        required: false
+        default: 'morning'
+      force_send:
+        description: 'Gửi cả khi ngày đó không có sự kiện đặc biệt (true/false)'
+        required: false
+        default: 'true'
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Telegram Notification Script
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NOTIFY_MODE: ${{ github.event.inputs.mode || 'auto' }}
+          FORCE_SEND: ${{ github.event.inputs.force_send || 'false' }}
+        run: node scripts/telegram-notify.js
