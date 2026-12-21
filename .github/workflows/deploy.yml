@@ -34,6 +34,7 @@ jobs:
           node -c sw.js
           node -c scripts/telegram-notify.js
           node -c scripts/telegram-sync.js
+          node -c scripts/generate-ics.js
           echo "JavaScript syntax check passed!"
 
   deploy:

@@ -1,0 +1,186 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//OtisPham//Lich Ca Nhan Am Lich & MindX//VI
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Lịch Cá Nhân (Âm Lịch & MindX)
+X-WR-TIMEZONE:Asia/Ho_Chi_Minh
+REFRESH-INTERVAL;VALUE=DURATION:PT15M
+X-PUBLISHED-TTL:PT15M
+BEGIN:VEVENT
+UID:lunar-sh-end-2026-11-08@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261108T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261108T200000
+SUMMARY:Khóa Lễ Sám Hối (Ngày 30/9 ÂL - Tháng đủ 30)
+DESCRIPTION:Khóa Lễ Sám hối cuối tháng Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-14-2026-11-22@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261122T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261122T200000
+SUMMARY:Khóa Lễ Sám Hối (14/10 Âm lịch)
+DESCRIPTION:Khóa Lễ Sám hối định kỳ 14 Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-ps-sun-ram-2026-11-29@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261129T050000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261129T080000
+SUMMARY:Phóng Sanh (Chủ Nhật đầu tiên sau Rằm 15/10 ÂL)
+DESCRIPTION:Lễ Phóng sanh duy nhất trong tháng: diễn ra vào sáng Chủ Nhật đầu tiên sau ngày 15 Âm lịch (05:00 - 08:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-end-2026-12-08@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261208T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261208T200000
+SUMMARY:Khóa Lễ Sám Hối (Ngày 30/10 ÂL - Tháng đủ 30)
+DESCRIPTION:Khóa Lễ Sám hối cuối tháng Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-14-2026-12-22@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261222T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261222T200000
+SUMMARY:Khóa Lễ Sám Hối (14/11 Âm lịch)
+DESCRIPTION:Khóa Lễ Sám hối định kỳ 14 Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-ps-sun-ram-2026-12-27@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261227T050000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261227T080000
+SUMMARY:Phóng Sanh (Chủ Nhật đầu tiên sau Rằm 15/11 ÂL)
+DESCRIPTION:Lễ Phóng sanh duy nhất trong tháng: diễn ra vào sáng Chủ Nhật đầu tiên sau ngày 15 Âm lịch (05:00 - 08:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-end-2027-01-07@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270107T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270107T200000
+SUMMARY:Khóa Lễ Sám Hối (Ngày 30/11 ÂL - Tháng đủ 30)
+DESCRIPTION:Khóa Lễ Sám hối cuối tháng Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-14-2027-01-21@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270121T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270121T200000
+SUMMARY:Khóa Lễ Sám Hối (14/12 Âm lịch)
+DESCRIPTION:Khóa Lễ Sám hối định kỳ 14 Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-ps-sun-ram-2027-01-24@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270124T050000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270124T080000
+SUMMARY:Phóng Sanh (Chủ Nhật đầu tiên sau Rằm 15/12 ÂL)
+DESCRIPTION:Lễ Phóng sanh duy nhất trong tháng: diễn ra vào sáng Chủ Nhật đầu tiên sau ngày 15 Âm lịch (05:00 - 08:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-end-2027-02-05@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270205T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270205T200000
+SUMMARY:Khóa Lễ Sám Hối (Ngày 29/12 ÂL - Tháng thiếu 29)
+DESCRIPTION:Khóa Lễ Sám hối cuối tháng Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-14-2027-02-19@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270219T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270219T200000
+SUMMARY:Khóa Lễ Sám Hối (14/1 Âm lịch)
+DESCRIPTION:Khóa Lễ Sám hối định kỳ 14 Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-ps-sun-ram-2027-02-21@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270221T050000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270221T080000
+SUMMARY:Phóng Sanh (Chủ Nhật đầu tiên sau Rằm 15/1 ÂL)
+DESCRIPTION:Lễ Phóng sanh duy nhất trong tháng: diễn ra vào sáng Chủ Nhật đầu tiên sau ngày 15 Âm lịch (05:00 - 08:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-end-2027-03-07@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270307T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270307T200000
+SUMMARY:Khóa Lễ Sám Hối (Ngày 30/1 ÂL - Tháng đủ 30)
+DESCRIPTION:Khóa Lễ Sám hối cuối tháng Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-14-2027-03-21@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270321T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270321T200000
+SUMMARY:Khóa Lễ Sám Hối (14/2 Âm lịch)
+DESCRIPTION:Khóa Lễ Sám hối định kỳ 14 Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-ps-sun-ram-2027-03-28@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270328T050000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270328T080000
+SUMMARY:Phóng Sanh (Chủ Nhật đầu tiên sau Rằm 15/2 ÂL)
+DESCRIPTION:Lễ Phóng sanh duy nhất trong tháng: diễn ra vào sáng Chủ Nhật đầu tiên sau ngày 15 Âm lịch (05:00 - 08:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-end-2027-04-06@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270406T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270406T200000
+SUMMARY:Khóa Lễ Sám Hối (Ngày 30/2 ÂL - Tháng đủ 30)
+DESCRIPTION:Khóa Lễ Sám hối cuối tháng Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-14-2027-04-20@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270420T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270420T200000
+SUMMARY:Khóa Lễ Sám Hối (14/3 Âm lịch)
+DESCRIPTION:Khóa Lễ Sám hối định kỳ 14 Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-ps-sun-ram-2027-04-25@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270425T050000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270425T080000
+SUMMARY:Phóng Sanh (Chủ Nhật đầu tiên sau Rằm 15/3 ÂL)
+DESCRIPTION:Lễ Phóng sanh duy nhất trong tháng: diễn ra vào sáng Chủ Nhật đầu tiên sau ngày 15 Âm lịch (05:00 - 08:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-end-2027-05-05@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270505T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270505T200000
+SUMMARY:Khóa Lễ Sám Hối (Ngày 29/3 ÂL - Tháng thiếu 29)
+DESCRIPTION:Khóa Lễ Sám hối cuối tháng Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-14-2027-05-19@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270519T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270519T200000
+SUMMARY:Khóa Lễ Sám Hối (14/4 Âm lịch)
+DESCRIPTION:Khóa Lễ Sám hối định kỳ 14 Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-ps-sun-ram-2027-05-23@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270523T050000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270523T080000
+SUMMARY:Phóng Sanh (Chủ Nhật đầu tiên sau Rằm 15/4 ÂL)
+DESCRIPTION:Lễ Phóng sanh duy nhất trong tháng: diễn ra vào sáng Chủ Nhật đầu tiên sau ngày 15 Âm lịch (05:00 - 08:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-end-2027-06-04@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270604T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270604T200000
+SUMMARY:Khóa Lễ Sám Hối (Ngày 30/4 ÂL - Tháng đủ 30)
+DESCRIPTION:Khóa Lễ Sám hối cuối tháng Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-sh-14-2027-06-18@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270618T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270618T200000
+SUMMARY:Khóa Lễ Sám Hối (14/5 Âm lịch)
+DESCRIPTION:Khóa Lễ Sám hối định kỳ 14 Âm lịch (16:00 - 20:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:lunar-ps-sun-ram-2027-06-20@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20270620T050000
+DTEND;TZID=Asia/Ho_Chi_Minh:20270620T080000
+SUMMARY:Phóng Sanh (Chủ Nhật đầu tiên sau Rằm 15/5 ÂL)
+DESCRIPTION:Lễ Phóng sanh duy nhất trong tháng: diễn ra vào sáng Chủ Nhật đầu tiên sau ngày 15 Âm lịch (05:00 - 08:00)
+END:VEVENT
+BEGIN:VEVENT
+UID:trial-19122026-scratch@otispham.github.io
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261219T140000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261219T170000
+SUMMARY:Trial Scratch
+LOCATION:MindX Hải Thượng Lãn Ông (39HTLO)
+DESCRIPTION:Chi nhánh: MindX Hải Thượng Lãn Ông (39HTLO) | Sĩ số: 2 HS | Lương ước tính: 140.000 đ | Ghi chú: 2 bé (Phú Dương) • Tạo từ Telegram
+END:VEVENT
+END:VCALENDAR

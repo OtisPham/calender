@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 const AmLich = require('../amlich.js');
+const { generateICS } = require('./generate-ics.js');
 
 const DAY_NAMES = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 
@@ -436,7 +437,8 @@ async function main() {
         schedule.updatedAt = new Date().toISOString();
         fs.mkdirSync(path.dirname(schedulePath), { recursive: true });
         fs.writeFileSync(schedulePath, JSON.stringify(schedule, null, 2), 'utf8');
-        console.log('✅ Đã cập nhật data/schedule.json từ tin nhắn Telegram!');
+        generateICS();
+        console.log('✅ Đã cập nhật data/schedule.json và data/calendar.ics từ tin nhắn Telegram!');
     } else {
         console.log('ℹ️ Không có tin nhắn tạo lịch mới.');
     }

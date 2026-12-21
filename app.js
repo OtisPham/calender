@@ -2342,6 +2342,7 @@ document.addEventListener('DOMContentLoaded', () => {
         syncTelegramCommands(false);
     }
     syncFromRepoScheduleJson();
+    setInterval(syncFromRepoScheduleJson, 120000); // Tự động đồng bộ mỗi 2 phút khi đang mở web trên máy tính
 
     setViewMode('month');
 });
@@ -3053,6 +3054,21 @@ async function syncTelegramCommands(isManual = false) {
         }
     }
 }
+
+function copyCalendarSubscribeLink() {
+    const url = 'https://otispham.github.io/calender/data/calendar.ics';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+            showToast('Đã copy link lịch .ics để dán vào Lịch máy tính!', 'success');
+            setTelegramFeedback('✅ Đã copy link: <code>' + url + '</code> — hãy dán vào "Thêm lịch từ URL / Subscribe from web" trên Lịch máy tính hoặc Google Calendar!', true);
+        }).catch(() => {
+            prompt('Copy link lịch .ics bên dưới:', url);
+        });
+    } else {
+        prompt('Copy link lịch .ics bên dưới:', url);
+    }
+}
+window.copyCalendarSubscribeLink = copyCalendarSubscribeLink;
 
 window.openTelegramModal = openTelegramModal;
 window.closeTelegramModal = closeTelegramModal;
