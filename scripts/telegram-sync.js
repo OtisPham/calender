@@ -159,7 +159,7 @@ function calculateSessionSalary(sess, hourlyRate = 70000) {
     if (sess.jobType === 'trial') {
         const ts = Number(sess.trialStudents) || studentCount;
         const map = {
-            offline_normal: { salary: 100000 + 20000 * ts, noteDesc: `Trải nghiệm Offline (${ts} HS: 100k + 20k*${ts})` },
+            offline_normal: { salary: 80000 + 30000 * ts, noteDesc: `Trải nghiệm Offline (${ts} HS: 80k + 30k*${ts})` },
             offline_cancel_arrived_50k: { salary: 50000, noteDesc: 'Trải nghiệm Offline hủy: Đã đến trực 30p (50.000đ)' },
             offline_cancel_full_80k: { salary: 80000, noteDesc: 'Trải nghiệm Offline hủy: Trực đủ 3h (80.000đ)' },
             offline_cancel_none: { salary: 0, noteDesc: 'Trải nghiệm Offline hủy: Chưa đến (0đ)' },

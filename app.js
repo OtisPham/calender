@@ -200,8 +200,8 @@ function calculateSessionSalary(session, hourlyRate) {
     if (jobType === 'trial') {
         switch (trialType) {
             case 'offline_normal':
-                salary = 100000 + 20000 * trialStudents;
-                noteDesc = `Trải nghiệm Offline (${trialStudents} HS: 100k + 20k*${trialStudents})`;
+                salary = 80000 + 30000 * trialStudents;
+                noteDesc = `Trải nghiệm Offline (${trialStudents} HS: 80k + 30k*${trialStudents})`;
                 break;
             case 'offline_cancel_none':
                 salary = 0;
@@ -748,7 +748,7 @@ function updateStudentCountBadge(count) {
 
     const jobType = document.getElementById('teach-job-type')?.value || 'regular';
     if (jobType === 'trial') {
-        badge.innerHTML = `🎯 Ca Trial: <b>${count} học viên</b> (Offline: 100k + ${formatCurrency(count * 20000)})`;
+        badge.innerHTML = `🎯 Ca Trial: <b>${count} học viên</b> (Offline: 80k + ${formatCurrency(count * 30000)})`;
         badge.className = 'text-[11px] font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200 block mt-1';
         return;
     }

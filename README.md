@@ -25,7 +25,7 @@ Mức lương cơ sở mặc định theo **Rank T0**: **70.000 VNĐ / giờ** *
 
 ### 3. Ca Trải Nghiệm (Trial)
 - **Trực trải nghiệm Offline tại cơ sở:**
-  - Ca bình thường: **100.000 VNĐ / ca** ($3 - 4\text{ giờ}$) + **20.000 VNĐ / học sinh** trải nghiệm.
+  - Ca bình thường: **80.000 VNĐ / ca** ($3 - 4\text{ giờ}$) + **30.000 VNĐ / học sinh** trải nghiệm (chuẩn tài liệu GitBook MindX K12).
   - Hủy sát giờ (trước $10 - 60$ phút):
     - GV chưa đến cơ sở: **0 VNĐ** (Không tính công).
     - GV đã đến cơ sở (ở lại trực 30 phút): **50.000 VNĐ / ca trực**.
