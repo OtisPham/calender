@@ -2252,9 +2252,59 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.telegramSettings.autoSyncCommands !== false) {
         syncTelegramCommands(false);
     }
+    syncFromRepoScheduleJson();
 
     setViewMode('month');
 });
+
+async function syncFromRepoScheduleJson() {
+    try {
+        const resp = await fetch(`./data/schedule.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (!data || typeof data !== 'object') return;
+
+        let changed = false;
+        const existingCourseIds = new Set(state.courses.map(c => c.id));
+        const existingSessionIds = new Set(state.sessions.map(s => s.id));
+        const existingPersonalIds = new Set(state.personalEvents.map(p => p.id));
+
+        if (Array.isArray(data.courses)) {
+            data.courses.forEach(c => {
+                if (c && c.id && !existingCourseIds.has(c.id)) {
+                    state.courses.push(c);
+                    existingCourseIds.add(c.id);
+                    changed = true;
+                }
+            });
+        }
+        if (Array.isArray(data.sessions)) {
+            data.sessions.forEach(s => {
+                if (s && s.id && !existingSessionIds.has(s.id)) {
+                    state.sessions.push(s);
+                    existingSessionIds.add(s.id);
+                    changed = true;
+                }
+            });
+        }
+        if (Array.isArray(data.personalEvents)) {
+            data.personalEvents.forEach(p => {
+                if (p && p.id && !existingPersonalIds.has(p.id)) {
+                    state.personalEvents.push(p);
+                    existingPersonalIds.add(p.id);
+                    changed = true;
+                }
+            });
+        }
+
+        if (changed) {
+            saveStorage();
+            renderCurrentView();
+        }
+    } catch (e) {
+        // Bỏ qua nếu chạy file:// trực tiếp hoặc offline
+    }
+}
 
 // =========================================================================
 // FILTER DROPDOWN CONTROLS (GLOBAL SCOPE)
