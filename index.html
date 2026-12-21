@@ -750,6 +750,29 @@
                             <input type="checkbox" id="tg-auto-daily-open" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500">
                             <span class="text-xs font-medium text-slate-700">Tự động gửi tóm tắt <b>Lịch Hôm Nay</b> mỗi ngày khi mở trang web (1 lần/ngày)</span>
                         </label>
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer hover:bg-emerald-100/60 transition-colors">
+                            <input type="checkbox" id="tg-auto-sync-commands" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
+                            <span class="text-xs font-medium text-emerald-950">Tự động <b>đọc tin nhắn tạo lịch</b> bạn gửi cho Bot Telegram mỗi khi mở web</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Tạo lịch nhanh bằng tin nhắn Telegram -->
+                <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                            <span>⚡</span>
+                            <span>Tạo Nhanh Lịch Qua Tin Nhắn Telegram</span>
+                        </div>
+                        <button type="button" onclick="syncTelegramCommands(true)" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5">
+                            <span>📥</span>
+                            <span>Đồng Bộ Tin Nhắn Ngay</span>
+                        </button>
+                    </div>
+                    <div class="text-[11px] text-emerald-900 space-y-1 bg-white/80 p-2.5 rounded-xl border border-emerald-100 font-mono">
+                        <div>• <b>Buổi Trial:</b> <code>Trial Scratch | 39HTLO | 25/12/2026 | 08:30-11:30 | 3 HS</code></div>
+                        <div>• <b>Lớp 14 tuần:</b> <code>Lop Python AI | 490PTB | 28/12/2026 | 18:00-20:30 | 8 HS | LEC</code></div>
+                        <div>• <b>Cá nhân:</b> <code>Su kien Hop phu huynh | 26/12/2026 | 09:00-10:30</code></div>
                     </div>
                 </div>
 
@@ -919,7 +942,7 @@
     <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-2xl text-sm font-semibold transition-all duration-300 z-50 transform translate-y-10 opacity-0 pointer-events-none"></div>
 
     <!-- SCRIPTS (Kèm versioning để luôn tải mã nguồn mới nhất) -->
-    <script src="amlich.js?v=12"></script>
-    <script src="app.js?v=12"></script>
+    <script src="amlich.js?v=13"></script>
+    <script src="app.js?v=13"></script>
 </body>
 </html>

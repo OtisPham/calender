@@ -38,7 +38,9 @@ const state = {
         chatId: '',
         autoOnCreate: true,
         autoDailyOnOpen: false,
-        lastDailySentDate: ''
+        autoSyncCommands: true,
+        lastDailySentDate: '',
+        lastUpdateId: 0
     },
     deferredPrompt: null
 };
@@ -2247,6 +2249,9 @@ document.addEventListener('DOMContentLoaded', () => {
     updateLiveSalaryEstimate();
     updateTelegramHeaderIndicator();
     checkAutoDailyTelegram();
+    if (state.telegramSettings.autoSyncCommands !== false) {
+        syncTelegramCommands(false);
+    }
 
     setViewMode('month');
 });
@@ -2351,12 +2356,14 @@ function openTelegramModal() {
     const chatIdInput = document.getElementById('tg-chat-id');
     const autoCreateChk = document.getElementById('tg-auto-on-create');
     const autoDailyChk = document.getElementById('tg-auto-daily-open');
+    const autoSyncChk = document.getElementById('tg-auto-sync-commands');
     const feedbackBox = document.getElementById('tg-feedback-box');
 
     if (tokenInput) tokenInput.value = state.telegramSettings.botToken || '';
     if (chatIdInput) chatIdInput.value = state.telegramSettings.chatId || '';
     if (autoCreateChk) autoCreateChk.checked = state.telegramSettings.autoOnCreate !== false;
     if (autoDailyChk) autoDailyChk.checked = Boolean(state.telegramSettings.autoDailyOnOpen);
+    if (autoSyncChk) autoSyncChk.checked = state.telegramSettings.autoSyncCommands !== false;
     if (feedbackBox) feedbackBox.classList.add('hidden');
 
     modal.classList.remove('hidden');
@@ -2378,11 +2385,13 @@ function readTelegramInputsIntoState() {
     const chatIdInput = document.getElementById('tg-chat-id');
     const autoCreateChk = document.getElementById('tg-auto-on-create');
     const autoDailyChk = document.getElementById('tg-auto-daily-open');
+    const autoSyncChk = document.getElementById('tg-auto-sync-commands');
 
     if (tokenInput) state.telegramSettings.botToken = tokenInput.value.trim();
     if (chatIdInput) state.telegramSettings.chatId = chatIdInput.value.trim();
     if (autoCreateChk) state.telegramSettings.autoOnCreate = autoCreateChk.checked;
     if (autoDailyChk) state.telegramSettings.autoDailyOnOpen = autoDailyChk.checked;
+    if (autoSyncChk) state.telegramSettings.autoSyncCommands = autoSyncChk.checked;
 }
 
 function saveTelegramSettings() {
@@ -2656,6 +2665,252 @@ function exportScheduleForGitHubActions() {
     showToast('Đã tải schedule.json! Hãy đặt vào thư mục data/schedule.json trên GitHub.', 'success');
 }
 
+function resolveMindXBranch(rawText) {
+    const upper = rawText.toUpperCase();
+    if (upper.includes('39HTLO') || upper.includes('HẢI THƯỢNG')) return 'MindX Hải Thượng Lãn Ông (39HTLO)';
+    if (upper.includes('490PTB') || upper.includes('PHÚ MỸ HƯNG')) return 'MindX Phú Mỹ Hưng (490PTB)';
+    if (upper.includes('6183/2') || upper.includes('3 THÁNG 2') || upper.includes('3/2')) return 'MindX Đường 3 Tháng 2 (6183/2)';
+    if (upper.includes('165-167NTT') || upper.includes('165NTT') || upper.includes('HIM LAM')) return 'MindX Him Lam (165-167NTT)';
+    if (upper.includes('343PNL') || upper.includes('PHẠM NGŨ LÃO')) return 'MindX Phạm Ngũ Lão (343PNL)';
+    if (upper.includes('ONLINE') || upper.includes('ZOOM') || upper.includes('MEET')) return 'MindX Online';
+    return null;
+}
+
+function parseTelegramCommandToEvent(rawText) {
+    if (!rawText || typeof rawText !== 'string') return null;
+    const text = rawText.trim();
+    if (!text || text.startsWith('/start') || text.startsWith('/help')) return null;
+
+    // 1. Trích xuất ngày: dd/mm/yyyy hoặc dd/mm (dùng dấu /) hoặc "hôm nay" / "ngày mai"
+    let dateStr = null;
+    const fullDateMatch = text.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+    const shortDateMatch = text.match(/\b(\d{1,2})\/(\d{1,2})(?!\/\d)\b/);
+    const now = new Date();
+
+    if (fullDateMatch) {
+        const d = Number(fullDateMatch[1]);
+        const m = Number(fullDateMatch[2]);
+        const y = Number(fullDateMatch[3]);
+        if (d >= 1 && d <= 31 && m >= 1 && m <= 12) {
+            dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+    } else if (shortDateMatch) {
+        const d = Number(shortDateMatch[1]);
+        const m = Number(shortDateMatch[2]);
+        if (d >= 1 && d <= 31 && m >= 1 && m <= 12) {
+            dateStr = `${now.getFullYear()}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+    } else if (/ngày mai|mai\b/i.test(text)) {
+        const tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        dateStr = formatDateISO(tmr);
+    } else if (/hôm nay|hom nay/i.test(text)) {
+        dateStr = formatDateISO(now);
+    }
+
+    // 2. Trích xuất khung giờ: HH:mm-HH:mm hoặc HHh-HHh hoặc HHh30-HHh30
+    const timeRangeMatch = text.match(/(\d{1,2})[:hH](\d{2})?\s*[-–đến]+\s*(\d{1,2})(?:[:hH](\d{2})?)?/);
+    if (!dateStr || !timeRangeMatch) {
+        return null; // Chưa đủ ngày + khung giờ hợp lệ
+    }
+
+    const sH = String(Number(timeRangeMatch[1])).padStart(2, '0');
+    const sM = timeRangeMatch[2] ? timeRangeMatch[2] : '00';
+    const eH = String(Number(timeRangeMatch[3])).padStart(2, '0');
+    const eM = timeRangeMatch[4] ? timeRangeMatch[4] : '00';
+    const startTime = `${sH}:${sM}`;
+    const endTime = `${eH}:${eM}`;
+    if (timeToMinutes(endTime) <= timeToMinutes(startTime)) return null;
+
+    // 3. Phân loại: Trial / Lớp 14 tuần / Sự kiện cá nhân
+    const lower = text.toLowerCase();
+    const isTrial = /\btrial\b|trải nghiệm|trai nghiem/i.test(lower);
+    const isCourse = /^(lớp|lop|khóa|khoa)\b|\b(14\s*tuần|lec|ta)\b/i.test(lower) && !isTrial;
+
+    const branch = resolveMindXBranch(text) || 'MindX Hải Thượng Lãn Ông (39HTLO)';
+    const hsMatch = text.match(/(\d+)\s*(?:hs|học sinh|hoc sinh|hv|học viên|hoc vien)/i);
+    const studentCount = hsMatch ? Math.max(1, Number(hsMatch[1])) : (isTrial ? 1 : 6);
+    const role = /\bTA\b/i.test(text) ? 'TA' : 'LEC';
+
+    // 4. Lấy tiêu đề sạch
+    let title = '';
+    if (text.includes('|')) {
+        title = text.split('|')[0].trim();
+    } else {
+        title = text
+            .replace(fullDateMatch ? fullDateMatch[0] : '', '')
+            .replace(shortDateMatch ? shortDateMatch[0] : '', '')
+            .replace(timeRangeMatch[0], '')
+            .replace(/(\d+)\s*(?:hs|học sinh|hoc sinh|hv|học viên|hoc vien)/gi, '')
+            .replace(/\b(39HTLO|490PTB|6183\/2|165-167NTT|165NTT|343PNL|LEC|TA|ngày mai|hôm nay)\b/gi, '')
+            .replace(/^(sự kiện|su kien|sk)\s*:?\s*/i, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+    if (!title) {
+        title = isTrial ? 'Ca Trải Nghiệm (Trial)' : isCourse ? 'Lớp Học Mới' : 'Sự kiện cá nhân';
+    }
+
+    if (isTrial) {
+        let trialType = 'offline_normal';
+        if (branch === 'MindX Online') {
+            if (/hủy|huy/i.test(lower)) trialType = 'online_cancel_40k';
+            else if (studentCount <= 1) trialType = 'online_1hs_40k';
+            else if (studentCount === 2) trialType = 'online_2hs_60k';
+            else trialType = 'online_3hs_80k';
+        } else if (/hủy|huy/i.test(lower)) {
+            trialType = /3h|đủ ca/i.test(lower) ? 'offline_cancel_full_80k' : 'offline_cancel_arrived_50k';
+        }
+        return { kind: 'trial', title, branch, date: dateStr, startTime, endTime, studentCount, trialType };
+    }
+
+    if (isCourse) {
+        return { kind: 'course', title, branch, startDate: dateStr, startTime, endTime, studentCount, role };
+    }
+
+    return { kind: 'personal', title, date: dateStr, startTime, endTime };
+}
+
+async function syncTelegramCommands(isManual = false) {
+    if (isManual) {
+        readTelegramInputsIntoState();
+        saveStorage();
+        updateTelegramHeaderIndicator();
+    }
+
+    const botToken = (state.telegramSettings.botToken || '').trim();
+    const expectedChatId = String(state.telegramSettings.chatId || '').trim();
+    if (!botToken || !expectedChatId) {
+        if (isManual) {
+            setTelegramFeedback('❌ Vui lòng nhập Bot Token và Chat ID trước khi đồng bộ.', false);
+        }
+        return;
+    }
+
+    if (isManual) {
+        setTelegramFeedback('⏳ Đang kiểm tra tin nhắn mới từ Telegram...', true);
+    }
+
+    try {
+        const offset = (state.telegramSettings.lastUpdateId || 0) + 1;
+        const resp = await fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken)}/getUpdates?offset=${offset}&limit=25`);
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+            if (isManual) setTelegramFeedback(`❌ Lỗi đọc Telegram: ${escapeTelegramHTML(data.description || resp.status)}`, false);
+            return;
+        }
+
+        const updates = Array.isArray(data.result) ? data.result : [];
+        let maxUpdateId = state.telegramSettings.lastUpdateId || 0;
+        let createdCount = 0;
+        const summaryLines = [];
+
+        for (const upd of updates) {
+            if (upd.update_id > maxUpdateId) maxUpdateId = upd.update_id;
+            const msg = upd.message;
+            if (!msg || !msg.text) continue;
+            if (String(msg.chat.id) !== expectedChatId) continue; // Bảo mật: chỉ nhận lệnh từ chính Chat ID của bạn
+
+            const parsed = parseTelegramCommandToEvent(msg.text);
+            if (!parsed) continue;
+
+            if (parsed.kind === 'trial') {
+                const candidate = {
+                    id: 'trial-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    courseId: null,
+                    isSingleSession: true,
+                    courseTitle: parsed.title,
+                    title: parsed.title,
+                    branch: parsed.branch,
+                    location: parsed.branch,
+                    date: parsed.date,
+                    startTime: parsed.startTime,
+                    endTime: parsed.endTime,
+                    role: 'LEC',
+                    jobType: 'trial',
+                    trialType: parsed.trialType,
+                    trialStudents: parsed.studentCount,
+                    studentCount: parsed.studentCount,
+                    note: 'Tạo nhanh từ Telegram',
+                    status: 'safe',
+                    createdAt: new Date().toISOString()
+                };
+                const conflicts = validateEventConflicts(candidate, getAllRawEventsForDate(parsed.date));
+                if (conflicts.length > 0) {
+                    await sendTelegramMessage(`⚠️ <b>Không thể tạo Trial "${escapeTelegramHTML(parsed.title)}"</b> (${formatDateVN(parsed.date)} ${parsed.startTime}-${parsed.endTime}) vì xung đột quy tắc 30 phút với: <i>${escapeTelegramHTML(conflicts[0].conflictingWith.title)}</i>`);
+                    continue;
+                }
+                const salCal = calculateSessionSalary(candidate, state.salarySettings.hourlyRate);
+                candidate.salaryInfo = salCal;
+                state.sessions.push(candidate);
+                createdCount++;
+                summaryLines.push(`🎯 Trial: ${parsed.title} (${formatDateVN(parsed.date)}) +${formatCurrency(salCal.salary)}`);
+                await sendTelegramMessage(`✅ <b>Đã tự động tạo Buổi Trial từ tin nhắn!</b>\n• Ca: <b>${escapeTelegramHTML(parsed.title)}</b>\n• Ngày: ${formatDateVN(parsed.date)} (${parsed.startTime} - ${parsed.endTime})\n• Chi nhánh: 🏢 ${escapeTelegramHTML(parsed.branch)}\n• Cộng vào lương: 💰 <b>${formatCurrency(salCal.salary)}</b>`);
+            } else if (parsed.kind === 'course') {
+                const dObj = parseDateISO(parsed.startDate);
+                const result = previewTeachingSchedule({
+                    title: parsed.title,
+                    branch: parsed.branch,
+                    studentCount: parsed.studentCount,
+                    startDate: parsed.startDate,
+                    dayOfWeek: dObj.getDay(),
+                    startTime: parsed.startTime,
+                    endTime: parsed.endTime,
+                    location: parsed.branch,
+                    note: 'Tạo nhanh từ Telegram',
+                    role: parsed.role,
+                    jobType: 'regular'
+                });
+                state.courses.push(result.course);
+                state.sessions.push(...result.sessions);
+                createdCount++;
+                const totalSal = result.sessions.reduce((s, x) => s + (x.salaryInfo ? x.salaryInfo.salary : 0), 0);
+                summaryLines.push(`📚 Lớp 14 tuần: ${parsed.title} (${formatDateVN(parsed.startDate)})`);
+                await sendTelegramMessage(`✅ <b>Đã tự động tạo Lớp Mới (14 tuần) từ tin nhắn!</b>\n• Lớp: <b>${escapeTelegramHTML(parsed.title)}</b>\n• Khai giảng: ${formatDateVN(parsed.startDate)} (${parsed.startTime} - ${parsed.endTime})\n• Chi nhánh: 🏢 ${escapeTelegramHTML(parsed.branch)}\n• Dự toán 14 tuần: 💰 <b>${formatCurrency(totalSal)}</b>`);
+            } else if (parsed.kind === 'personal') {
+                const candidate = {
+                    id: 'evt-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    title: parsed.title,
+                    date: parsed.date,
+                    startTime: parsed.startTime,
+                    endTime: parsed.endTime,
+                    location: '',
+                    note: 'Tạo nhanh từ Telegram',
+                    createdAt: new Date().toISOString()
+                };
+                const conflicts = validateEventConflicts(candidate, getAllRawEventsForDate(parsed.date));
+                if (conflicts.length > 0) {
+                    await sendTelegramMessage(`⚠️ <b>Không thể tạo sự kiện "${escapeTelegramHTML(parsed.title)}"</b> (${formatDateVN(parsed.date)} ${parsed.startTime}-${parsed.endTime}) vì xung đột quy tắc 30 phút với: <i>${escapeTelegramHTML(conflicts[0].conflictingWith.title)}</i>`);
+                    continue;
+                }
+                state.personalEvents.push(candidate);
+                createdCount++;
+                summaryLines.push(`📌 Sự kiện: ${parsed.title} (${formatDateVN(parsed.date)})`);
+                await sendTelegramMessage(`✅ <b>Đã tự động thêm Sự Kiện Cá Nhân!</b>\n• Tên: <b>${escapeTelegramHTML(parsed.title)}</b>\n• Thời gian: ${formatDateVN(parsed.date)} (${parsed.startTime} - ${parsed.endTime})`);
+            }
+        }
+
+        if (maxUpdateId > (state.telegramSettings.lastUpdateId || 0)) {
+            state.telegramSettings.lastUpdateId = maxUpdateId;
+            saveStorage();
+        }
+
+        if (createdCount > 0) {
+            saveStorage();
+            renderCurrentView();
+            showToast(`Đã tạo ${createdCount} lịch mới từ tin nhắn Telegram!`, 'success');
+            if (isManual) {
+                setTelegramFeedback(`✅ Đã tạo thành công <b>${createdCount}</b> lịch mới:<br>• ${summaryLines.join('<br>• ')}`, true);
+            }
+        } else if (isManual) {
+            setTelegramFeedback('ℹ️ Không có tin nhắn tạo lịch mới nào từ Telegram (hoặc tin nhắn thiếu ngày/giờ).', true);
+        }
+    } catch (err) {
+        if (isManual) {
+            setTelegramFeedback(`❌ Lỗi kết nối Telegram: ${escapeTelegramHTML(err.message)}`, false);
+        }
+    }
+}
+
 window.openTelegramModal = openTelegramModal;
 window.closeTelegramModal = closeTelegramModal;
 window.toggleTelegramTokenVisibility = toggleTelegramTokenVisibility;
@@ -2665,6 +2920,7 @@ window.sendTodayToTelegram = sendTodayToTelegram;
 window.sendTomorrowToTelegram = sendTomorrowToTelegram;
 window.sendUpcomingToTelegram = sendUpcomingToTelegram;
 window.exportScheduleForGitHubActions = exportScheduleForGitHubActions;
+window.syncTelegramCommands = syncTelegramCommands;
 
 // =========================================================================
 // 15. QUICK SINGLE TRIAL SESSION MODAL (CỘNG TIỀN LƯƠNG THÁNG)
