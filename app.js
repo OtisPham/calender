@@ -2792,7 +2792,9 @@ function parseTelegramCommandToEvent(rawText) {
             .replace(timeRangeMatch[0], '')
             .replace(/(\d+)\s*(?:hs|học sinh|hoc sinh|hv|học viên|hoc vien)/gi, '')
             .replace(/\b(39HTLO|490PTB|6183\/2|165-167NTT|165NTT|343PNL|LEC|TA|ngày mai|hôm nay)\b/gi, '')
+            .replace(/^(thêm|them|tạo|tao)\s*(buổi|buoi|ca|lớp|lop)?\s*/i, '')
             .replace(/^(sự kiện|su kien|sk)\s*:?\s*/i, '')
+            .replace(/[,;]+/g, ' ')
             .replace(/\s+/g, ' ')
             .trim();
     }

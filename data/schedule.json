@@ -1,6 +1,41 @@
 {
-  "updatedAt": "2026-12-21T20:10:00+07:00",
+  "updatedAt": "2026-12-21T13:14:34.627Z",
   "courses": [],
-  "sessions": [],
+  "sessions": [
+    {
+      "id": "trial-19122026-scratch",
+      "courseId": null,
+      "isSingleSession": true,
+      "courseTitle": "Trial Scratch",
+      "title": "Trial Scratch",
+      "branch": "MindX Hải Thượng Lãn Ông (39HTLO)",
+      "location": "MindX Hải Thượng Lãn Ông (39HTLO)",
+      "date": "2026-12-19",
+      "startTime": "14:00",
+      "endTime": "17:00",
+      "role": "LEC",
+      "jobType": "trial",
+      "trialType": "offline_normal",
+      "trialStudents": 2,
+      "studentCount": 2,
+      "note": "2 bé (Phú Dương) • Tạo từ Telegram",
+      "lunarDay": 11,
+      "lunarMonth": 11,
+      "lunarYear": 2026,
+      "isLeap": 0,
+      "lunarDesc": "11/11 ÂL",
+      "status": "safe",
+      "statusMessage": "Lịch học an toàn",
+      "salaryInfo": {
+        "salary": 140000,
+        "durationHours": 3,
+        "hourlyRate": 70000,
+        "ratePercent": null,
+        "noteDesc": "Trải nghiệm Offline (2 HS: 100k + 20k*2)",
+        "isTrial": true
+      },
+      "createdAt": "2026-12-21T13:14:34.625Z"
+    }
+  ],
   "personalEvents": []
 }
