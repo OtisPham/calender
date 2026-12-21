@@ -33,6 +33,7 @@ jobs:
           node -c app.js
           node -c sw.js
           node -c scripts/telegram-notify.js
+          node -c scripts/telegram-sync.js
           echo "JavaScript syntax check passed!"
 
   deploy:

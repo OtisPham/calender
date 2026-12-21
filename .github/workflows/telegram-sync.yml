@@ -1,0 +1,44 @@
+name: Telegram Auto-Sync Schedule
+
+on:
+  schedule:
+    # Tự động kiểm tra tin nhắn Telegram mỗi 5 phút (không cần mở máy tính)
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "telegram-sync"
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Process Telegram Commands
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/telegram-sync.js
+
+      - name: Commit and Push Schedule Updates
+        run: |
+          if [ -n "$(git status --porcelain data/schedule.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/schedule.json
+            git commit -m "chore(telegram-sync): auto-save schedule from Telegram message"
+            git push
+          else
+            echo "No schedule changes to commit."
+          fi
