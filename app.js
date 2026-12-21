@@ -546,11 +546,14 @@ function previewTeachingSchedule(courseData) {
         jobType, 
         classModel, 
         trialType, 
-        trialStudents 
+        trialStudents,
+        startWeek
     } = courseData;
 
     const startObj = parseDateISO(startDate);
     const targetDay = Number(dayOfWeek);
+    const totalWeeks = courseData.weeksCount ? Number(courseData.weeksCount) : (role === 'TA' ? 13 : 14);
+    const firstWeekNum = Math.min(totalWeeks, Math.max(1, Number(startWeek) || 1));
 
     let currentDayOfWeek = startObj.getDay();
     let diffDays = targetDay - currentDayOfWeek;
@@ -562,8 +565,9 @@ function previewTeachingSchedule(courseData) {
     const generatedSessions = [];
     const courseId = 'course-' + Date.now();
 
-    for (let week = 1; week <= 14; week++) {
-        const sessionDate = new Date(firstSessionDate.getFullYear(), firstSessionDate.getMonth(), firstSessionDate.getDate() + (week - 1) * 7);
+    for (let week = firstWeekNum; week <= totalWeeks; week++) {
+        const offsetWeeks = week - firstWeekNum;
+        const sessionDate = new Date(firstSessionDate.getFullYear(), firstSessionDate.getMonth(), firstSessionDate.getDate() + offsetWeeks * 7);
         const dateStr = formatDateISO(sessionDate);
         const d = sessionDate.getDate();
         const m = sessionDate.getMonth() + 1;
@@ -593,7 +597,8 @@ function previewTeachingSchedule(courseData) {
             branch: branch || 'MindX',
             studentCount: Number(studentCount) || 1,
             weekNumber: week,
-            title: `${title} (Tuần ${week})`,
+            totalWeeks: totalWeeks,
+            title: `${title} (Tuần ${week}/${totalWeeks})`,
             date: dateStr,
             startTime,
             endTime,
@@ -676,7 +681,8 @@ function previewTeachingSchedule(courseData) {
             classModel: classModel || 'standard_gt3',
             trialType: trialType || 'offline_normal',
             trialStudents: Number(trialStudents) || Number(studentCount) || 1,
-            weeksCount: 14,
+            startWeek: firstWeekNum,
+            weeksCount: totalWeeks,
             createdAt: new Date().toISOString()
         },
         sessions: generatedSessions
@@ -789,17 +795,34 @@ function updateLiveSalaryEstimate() {
         trialStudents: studentInput ? Number(studentInput.value) : 1
     };
 
+    const roleVal = roleInput ? roleInput.value : 'LEC';
+    const totalWeeks = roleVal === 'TA' ? 13 : 14;
+    const startWeekInput = document.getElementById('teach-start-week');
+    const startWeek = startWeekInput ? Math.min(totalWeeks, Math.max(1, Number(startWeekInput.value) || 1)) : 1;
+    const sessionsCount = totalWeeks - startWeek + 1;
+
+    const badgeWeeksRule = document.getElementById('badge-weeks-rule');
+    if (badgeWeeksRule) {
+        if (roleVal === 'TA') {
+            badgeWeeksRule.innerHTML = `🧑‍🏫 TA: Tự động đến <b>Tuần 13</b> (bỏ Tuần 14) • Còn <b>${sessionsCount} buổi</b>`;
+            badgeWeeksRule.className = 'text-[11px] font-medium text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200 mt-1';
+        } else {
+            badgeWeeksRule.innerHTML = `👨‍🏫 LEC: Đầy đủ đến <b>Tuần 14</b> • Tổng <b>${sessionsCount} buổi</b>`;
+            badgeWeeksRule.className = 'text-[11px] font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 mt-1';
+        }
+    }
+
     const cal = calculateSessionSalary(dummySession, state.salarySettings.hourlyRate);
-    const total14Weeks = cal.salary * 14;
+    const totalCourseSalary = cal.salary * sessionsCount;
 
     estimateEl.innerHTML = `
-        <div class="flex items-center justify-between text-xs">
+        <div class="flex items-center justify-between text-xs flex-wrap gap-1">
             <span class="text-slate-600">Thời lượng ca học: <b>${cal.durationHours.toFixed(1)} giờ</b></span>
             <span class="text-slate-600">Quy tắc: <b>${cal.noteDesc}</b></span>
         </div>
-        <div class="flex items-baseline justify-between mt-1 pt-1 border-t border-emerald-200/60">
+        <div class="flex items-baseline justify-between mt-1 pt-1 border-t border-emerald-200/60 flex-wrap gap-2">
             <span class="font-bold text-slate-700 text-xs">Thu nhập 1 buổi: <b class="text-emerald-800 font-mono text-sm">${formatCurrency(cal.salary)}</b></span>
-            <span class="font-extrabold text-emerald-900 text-xs">Dự toán 14 tuần: <b class="font-mono text-base text-emerald-800">${formatCurrency(total14Weeks)}</b></span>
+            <span class="font-extrabold text-emerald-900 text-xs">Dự toán ${sessionsCount} buổi (Tuần ${startWeek}→${totalWeeks}): <b class="font-mono text-base text-emerald-800">${formatCurrency(totalCourseSalary)}</b></span>
         </div>
     `;
 }
@@ -848,6 +871,16 @@ function renderCurrentView() {
     updateSummaryStats();
 }
 
+function getPayoutDateInfo(year, month) {
+    const nextMonth = month === 12 ? 1 : month + 1;
+    const nextYear = month === 12 ? year + 1 : year;
+    return {
+        nextMonth,
+        nextYear,
+        text: `20/${String(nextMonth).padStart(2, '0')}/${nextYear}`
+    };
+}
+
 function updateSummaryStats() {
     const curYear = state.currentDate.getFullYear();
     const curMonth = state.currentDate.getMonth() + 1;
@@ -872,6 +905,11 @@ function updateSummaryStats() {
     const elMonthSalary = document.getElementById('stat-month-salary');
     if (elMonthSalary) {
         elMonthSalary.textContent = formatCurrency(monthSal.totalSalary);
+    }
+    const elPayday = document.getElementById('stat-payday-badge');
+    if (elPayday) {
+        const payout = getPayoutDateInfo(curYear, curMonth);
+        elPayday.textContent = `T${curMonth} → Nhận ${payout.text}`;
     }
 }
 
@@ -1150,6 +1188,12 @@ function renderWeekCalendar() {
 }
 
 // Render View Bảng Tính Lương Tháng
+function selectSalaryMonth(year, month) {
+    state.currentDate = new Date(year, month - 1, 1);
+    renderCurrentView();
+}
+window.selectSalaryMonth = selectSalaryMonth;
+
 function renderMonthlySalaryView() {
     const container = document.getElementById('salary-view-container');
     if (!container) return;
@@ -1158,19 +1202,62 @@ function renderMonthlySalaryView() {
     const curYear = state.currentDate.getFullYear();
     const curMonth = state.currentDate.getMonth() + 1;
     const summary = getMonthlySalarySummary(curYear, curMonth);
+    const payout = getPayoutDateInfo(curYear, curMonth);
+
+    // Tạo bảng tổng hợp 4 kỳ lương gần nhất (ngày 20 hàng tháng)
+    const cycleCardsHtml = [-1, 0, 1, 2].map(offset => {
+        const d = new Date(curYear, curMonth - 1 + offset, 1);
+        const y = d.getFullYear();
+        const m = d.getMonth() + 1;
+        const mSum = getMonthlySalarySummary(y, m);
+        const pInfo = getPayoutDateInfo(y, m);
+        const isSelected = (y === curYear && m === curMonth);
+        return `
+            <button type="button" onclick="selectSalaryMonth(${y}, ${m})" class="text-left p-4 rounded-2xl border transition-all ${
+                isSelected
+                    ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-500/30 shadow-sm'
+                    : 'bg-white border-slate-200 hover:border-emerald-300 hover:bg-slate-50'
+            }">
+                <div class="flex items-center justify-between text-[11px] font-bold">
+                    <span class="${isSelected ? 'text-emerald-800' : 'text-slate-600'}">Lương Tháng ${m}/${y}</span>
+                    <span class="px-2 py-0.5 rounded-full ${isSelected ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'}">Nhận ${pInfo.text}</span>
+                </div>
+                <div class="text-lg font-extrabold font-mono mt-1.5 ${mSum.totalSalary > 0 ? 'text-emerald-800' : 'text-slate-400'}">
+                    ${formatCurrency(mSum.totalSalary)}
+                </div>
+                <div class="text-[11px] text-slate-500 mt-1">${mSum.totalSessions} buổi • ${mSum.totalHours.toFixed(1)} giờ</div>
+            </button>
+        `;
+    }).join('');
 
     container.innerHTML = `
+        <div class="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <div class="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <span>🗓️</span>
+                    <span>Kỳ Kết Lương MindX (Chuyển Khoản Ngày 20 Tháng Sau)</span>
+                </div>
+                <span class="text-[11px] text-slate-500">Ví dụ: Lương Tháng 10 nhận vào ngày 20/11 • Bấm chọn tháng để xem chi tiết</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                ${cycleCardsHtml}
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div class="p-6 bg-gradient-to-br from-emerald-800 via-emerald-900 to-slate-900 rounded-3xl text-white shadow-lg md:col-span-2 flex flex-col justify-between border border-emerald-700/50">
                 <div>
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
                         <span class="text-xs uppercase tracking-wider font-bold text-emerald-200">TỔNG THU NHẬP THÁNG ${curMonth}/${curYear}</span>
-                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white backdrop-blur">Rank ${state.salarySettings.rank}</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30">📅 Nhận lương: ${payout.text}</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white backdrop-blur">Rank ${state.salarySettings.rank}</span>
+                        </div>
                     </div>
                     <div class="text-3xl md:text-5xl font-extrabold mt-3 tracking-tight font-mono text-emerald-300">
                         ${formatCurrency(summary.totalSalary)}
                     </div>
-                    <p class="text-xs text-emerald-200/90 mt-2">Tính chuẩn theo quy chế MindX & Lương giờ Rank ${state.salarySettings.rank} (${formatCurrency(state.salarySettings.hourlyRate)}/h)</p>
+                    <p class="text-xs text-emerald-200/90 mt-2">Tính chuẩn theo quy chế MindX & Lương giờ Rank ${state.salarySettings.rank} (${formatCurrency(state.salarySettings.hourlyRate)}/h) • Trả vào <b>${payout.text}</b></p>
                 </div>
                 <div class="pt-4 border-t border-emerald-700/60 mt-4 flex items-center justify-between text-xs text-emerald-100">
                     <span>Tổng giờ đứng lớp: <b class="font-mono text-sm">${summary.totalHours.toFixed(1)} giờ</b></span>
@@ -1417,18 +1504,18 @@ function renderTeachingCoursesList() {
                             👥 ${c.studentCount || 1} học viên
                         </span>
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">
-                            💰 ${formatCurrency(totalCourseSalary)} / 14 tuần
+                            💰 ${formatCurrency(totalCourseSalary)} / ${courseSessions.length} buổi (Tuần ${c.startWeek || 1}→${c.weeksCount || (c.role === 'TA' ? 13 : 14)})
                         </span>
                     </div>
                     <div class="text-xs text-slate-500 mt-1.5 flex flex-wrap items-center gap-4">
                         <span>🏢 Chi nhánh: <b>${c.branch || 'MindX'}</b></span>
-                        <span>📅 Khai giảng: <b>${formatDateVN(c.startDate)}</b></span>
+                        <span>📅 Bắt đầu: <b>${formatDateVN(c.startDate)}</b></span>
                         <span>⏰ ${DAY_NAMES[c.dayOfWeek]} (${c.startTime} - ${c.endTime})</span>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 self-end md:self-auto">
                     <button onclick="toggleCourseSessionsTable('${c.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-colors">
-                        Xem 14 buổi
+                        Xem ${courseSessions.length} buổi
                     </button>
                     <button onclick="deleteCourse('${c.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors" title="Xóa toàn bộ khóa học">
                         Xóa
@@ -1865,6 +1952,7 @@ function handleGenerateTeachingSchedule(e) {
     const role = document.getElementById('teach-role').value;
     const jobType = document.getElementById('teach-job-type').value;
     const trialType = document.getElementById('teach-trial-type').value;
+    const startWeek = Number(document.getElementById('teach-start-week')?.value) || 1;
 
     if (!title || !startDate || dayOfWeek === '' || !startTime || !endTime) {
         alert('Vui lòng điền đầy đủ thông tin khóa học!');
@@ -1889,7 +1977,8 @@ function handleGenerateTeachingSchedule(e) {
         role,
         jobType,
         trialType,
-        trialStudents: studentCount
+        trialStudents: studentCount,
+        startWeek
     });
 
     pendingCourseData = result;
@@ -2004,7 +2093,7 @@ function setupTeachingFormDynamicFields() {
         });
     }
 
-    ['teach-start-time', 'teach-end-time', 'teach-role', 'teach-trial-type'].forEach(id => {
+    ['teach-start-time', 'teach-end-time', 'teach-role', 'teach-trial-type', 'teach-start-week'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('change', updateLiveSalaryEstimate);
     });
@@ -2484,7 +2573,8 @@ async function sendTelegramMessage(htmlText, customToken = null, customChatId = 
 function formatTeachingSessionTelegramLine(ev) {
     const timeRange = `${ev.startTime} - ${ev.endTime}`;
     const courseName = ev.courseTitle || ev.title || 'Lớp dạy';
-    const sessionNum = ev.weekNumber ? `Buổi ${ev.weekNumber}/14` : '';
+    const maxW = ev.totalWeeks || (ev.role === 'TA' ? 13 : 14);
+    const sessionNum = ev.weekNumber ? `Buổi ${ev.weekNumber}/${maxW}` : '';
     const jobLabel = ev.jobType === 'trial' ? '🎯 Trial' : ev.jobType === 'makeup' ? '🔄 Dạy bù' : (ev.role === 'TA' ? '🧑‍🏫 TA' : '👨‍🏫 LEC');
     const branchText = ev.branch ? escapeTelegramHTML(ev.branch) : 'MindX';
     const roomText = (ev.location && ev.location !== ev.branch) ? ` (${escapeTelegramHTML(ev.location)})` : '';
@@ -2562,7 +2652,8 @@ function buildUpcomingDaysTelegramText(days = 7) {
         events.forEach(ev => {
             if (ev.category === 'teaching') {
                 const courseName = ev.courseTitle || ev.title;
-                const sessionTag = ev.weekNumber ? ` (Buổi ${ev.weekNumber}/14)` : '';
+                const maxW = ev.totalWeeks || (ev.role === 'TA' ? 13 : 14);
+                const sessionTag = ev.weekNumber ? ` (Buổi ${ev.weekNumber}/${maxW})` : '';
                 const branch = ev.branch ? ` • 🏢 ${escapeTelegramHTML(ev.branch)}` : '';
                 msg += `  📚 ${ev.startTime}-${ev.endTime}: <b>${escapeTelegramHTML(courseName)}</b>${sessionTag}${branch}\n`;
             } else {

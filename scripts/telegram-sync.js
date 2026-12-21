@@ -335,6 +335,7 @@ async function main() {
             const [sy, sm, sd] = parsed.startDate.split('-').map(Number);
             const startObj = new Date(Date.UTC(sy, sm - 1, sd));
             const courseId = `course-${Date.now()}-${upd.update_id}`;
+            const totalWeeks = parsed.role === 'TA' ? 13 : 14;
             const course = {
                 id: courseId,
                 title: parsed.title,
@@ -348,12 +349,13 @@ async function main() {
                 note: 'Tạo tự động từ Telegram',
                 role: parsed.role,
                 jobType: 'regular',
-                weeksCount: 14,
+                startWeek: 1,
+                weeksCount: totalWeeks,
                 createdAt: new Date().toISOString()
             };
 
             let totalSalary = 0;
-            for (let w = 1; w <= 14; w++) {
+            for (let w = 1; w <= totalWeeks; w++) {
                 const sDate = new Date(startObj.getTime() + (w - 1) * 7 * 24 * 60 * 60 * 1000);
                 const dStr = formatDateISOFromVN(sDate);
                 const [y, m, d] = dStr.split('-').map(Number);
@@ -365,7 +367,8 @@ async function main() {
                     branch: parsed.branch,
                     studentCount: parsed.studentCount,
                     weekNumber: w,
-                    title: `${parsed.title} (Tuần ${w})`,
+                    totalWeeks,
+                    title: `${parsed.title} (Tuần ${w}/${totalWeeks})`,
                     date: dStr,
                     startTime: parsed.startTime,
                     endTime: parsed.endTime,

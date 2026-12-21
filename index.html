@@ -167,6 +167,7 @@
                             <span class="text-[8px] bg-emerald-500/40 px-1 rounded">Rank T0</span>
                         </div>
                         <div class="font-extrabold text-white text-xs sm:text-sm tracking-tight font-mono" id="stat-month-salary">0 ₫</div>
+                        <div class="text-[9px] text-emerald-200/90 font-semibold" id="stat-payday-badge">Nhận ngày 20/--</div>
                     </div>
                 </div>
             </div>
@@ -335,8 +336,8 @@
                     <div class="flex items-center gap-3">
                         <span class="text-2xl">🎓</span>
                         <div>
-                            <h2 class="text-lg font-bold text-slate-800">Tạo Lớp Dạy Học Mới (14 Tuần & Tự Động Tính Tiền)</h2>
-                            <p class="text-xs text-slate-500">Tự động phát sinh 14 tuần liên tiếp, tính tiền theo quy chế MindX (Rank T0: 70.000 ₫/h) và kiểm tra đệm 30 phút.</p>
+                            <h2 class="text-lg font-bold text-slate-800">Tạo Lớp Dạy Học Mới (Tự Động Lịch & Tính Tiền)</h2>
+                            <p class="text-xs text-slate-500">LEC chạy đến Tuần 14 • TA tự động đến Tuần 13 (bỏ Tuần 14) • Hỗ trợ chọn dạy từ Tuần thứ mấy & kiểm tra đệm 30 phút.</p>
                         </div>
                     </div>
                     <div class="self-start sm:self-auto px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5">
@@ -425,16 +426,16 @@
                         </select>
                     </div>
 
-                    <!-- Ngày khai giảng -->
+                    <!-- Ngày bắt đầu dạy -->
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                            Ngày Khai Giảng (Dương Lịch) <span class="text-red-500">*</span>
+                            Ngày Dạy Buổi Đầu (Dương Lịch) <span class="text-red-500">*</span>
                         </label>
                         <input type="date" id="teach-start-date" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition-all bg-white">
                     </div>
 
                     <!-- Thứ dạy trong tuần -->
-                    <div class="md:col-span-2">
+                    <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                             Thứ Dạy Trong Tuần <span class="text-red-500">*</span>
                         </label>
@@ -447,6 +448,31 @@
                             <option value="6">Thứ 7 hàng tuần</option>
                             <option value="0">Chủ Nhật hàng tuần</option>
                         </select>
+                    </div>
+
+                    <!-- Bắt đầu từ tuần thứ mấy (hỗ trợ dạy giữa khóa như PTI16 từ tuần 2) -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                            Bắt Đầu Từ Tuần Thứ <span class="text-red-500">*</span>
+                        </label>
+                        <select id="teach-start-week" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition-all bg-white font-semibold">
+                            <option value="1" selected>Tuần 1 (Từ đầu khóa)</option>
+                            <option value="2">Tuần 2 (Ví dụ: PTI16)</option>
+                            <option value="3">Tuần 3</option>
+                            <option value="4">Tuần 4</option>
+                            <option value="5">Tuần 5</option>
+                            <option value="6">Tuần 6</option>
+                            <option value="7">Tuần 7</option>
+                            <option value="8">Tuần 8</option>
+                            <option value="9">Tuần 9</option>
+                            <option value="10">Tuần 10</option>
+                            <option value="11">Tuần 11</option>
+                            <option value="12">Tuần 12</option>
+                            <option value="13">Tuần 13</option>
+                        </select>
+                        <div id="badge-weeks-rule" class="text-[11px] font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 mt-1">
+                            👨‍🏫 LEC: Đầy đủ đến Tuần 14
+                        </div>
                     </div>
 
                     <!-- KHUNG GIỜ CA HỌC & PRESETS (DESIGN TASTE FRONTEND) -->
@@ -542,7 +568,7 @@
                     <div class="md:col-span-3 pt-2 flex items-center justify-end gap-3">
                         <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 active:scale-98 cursor-pointer">
                             <span>✨</span>
-                            <span>Tạo & Phân Tích 14 Tuần (Kèm Tiền Lương)</span>
+                            <span>Tạo & Phân Tích Lịch Dạy (Kèm Tiền Lương)</span>
                         </button>
                     </div>
                 </form>
@@ -942,7 +968,7 @@
     <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-2xl text-sm font-semibold transition-all duration-300 z-50 transform translate-y-10 opacity-0 pointer-events-none"></div>
 
     <!-- SCRIPTS (Kèm versioning để luôn tải mã nguồn mới nhất) -->
-    <script src="amlich.js?v=16"></script>
-    <script src="app.js?v=16"></script>
+    <script src="amlich.js?v=17"></script>
+    <script src="app.js?v=17"></script>
 </body>
 </html>
