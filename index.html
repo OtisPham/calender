@@ -89,11 +89,16 @@
                     </div>
                 </div>
 
-                <!-- Action Buttons: Lớp Mới, PWA, Export/Import, iCal -->
+                <!-- Action Buttons: Lớp Mới, Buổi Trial, Telegram, PWA, Export/Import, iCal -->
                 <div class="flex items-center gap-2 self-end sm:self-auto flex-wrap">
                     <button onclick="setViewMode('teach'); setTimeout(() => { document.getElementById('teach-title')?.focus(); }, 80);" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs shadow-md transition-all flex items-center gap-1.5 active:scale-95" title="Thêm lớp dạy mới & tự động tính lương 14 tuần">
                         <span class="text-sm">➕</span>
                         <span>Lớp Mới</span>
+                    </button>
+
+                    <button onclick="openTrialModal()" class="px-3.5 py-1.5 rounded-xl bg-orange-400 hover:bg-orange-300 text-orange-950 font-black text-xs shadow-md transition-all flex items-center gap-1.5 active:scale-95" title="Thêm nhanh 1 buổi Trial lẻ và cộng tiền vào lương tháng">
+                        <span class="text-sm">🎯</span>
+                        <span>+ Buổi Trial</span>
                     </button>
 
                     <button id="btn-pwa-install" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5">
@@ -645,10 +650,16 @@
                 </div>
                 <hr class="border-slate-100">
                 <div>
-                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <span>➕</span>
-                        <span>Thêm Sự Kiện Cá Nhân Mới (Kiểm Tra 30 Phút)</span>
-                    </h4>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <span>➕</span>
+                            <span>Thêm Sự Kiện Cá Nhân Mới (Kiểm Tra 30 Phút)</span>
+                        </h4>
+                        <button type="button" onclick="openTrialForSelectedDate()" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-900 font-bold text-xs border border-orange-300 transition-all flex items-center gap-1.5">
+                            <span>🎯</span>
+                            <span>+ Thêm Buổi Trial Ngày Này</span>
+                        </button>
+                    </div>
                     <div id="personal-conflict-alert" class="hidden mb-4"></div>
                     <form id="form-add-personal" class="space-y-3">
                         <input type="hidden" id="personal-event-date">
@@ -792,11 +803,123 @@
         </div>
     </div>
 
+    <!-- MODAL 4: THÊM BUỔI TRIAL LẺ & CỘNG TIỀN LƯƠNG -->
+    <div id="trial-session-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-2 sm:my-8 max-h-[94vh] sm:max-h-[90vh] flex flex-col duration-200">
+            <div class="px-4 sm:px-6 py-3.5 sm:py-4 bg-gradient-to-r from-amber-600 to-orange-600 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🎯</span>
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg">Thêm Buổi Trải Nghiệm (Trial)</h3>
+                        <p class="text-[11px] sm:text-xs text-amber-100">Tự động cộng tiền vào Bảng Lương Tháng & kiểm tra đệm 30 phút</p>
+                    </div>
+                </div>
+                <button onclick="closeTrialModal()" class="text-amber-100 hover:text-white p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="form-add-trial" class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                <div id="trial-conflict-alert" class="hidden"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tên Ca Trial <span class="text-red-500">*</span></label>
+                        <input type="text" id="trial-title" value="Ca Trải Nghiệm (Trial)" required placeholder="Ví dụ: Trial Scratch, Trial Web..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-orange-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Chi Nhánh MindX <span class="text-red-500">*</span></label>
+                        <select id="trial-branch" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-orange-500 outline-none bg-white">
+                            <option value="MindX Hải Thượng Lãn Ông (39HTLO)">MindX Hải Thượng Lãn Ông (39HTLO)</option>
+                            <option value="MindX Phú Mỹ Hưng (490PTB)">MindX Phú Mỹ Hưng (490PTB)</option>
+                            <option value="MindX Đường 3 Tháng 2 (6183/2)">MindX Đường 3 Tháng 2 (6183/2)</option>
+                            <option value="MindX Him Lam (165-167NTT)">MindX Him Lam (165-167NTT)</option>
+                            <option value="MindX Phạm Ngũ Lão (343PNL)">MindX Phạm Ngũ Lão (343PNL)</option>
+                            <option value="MindX Online">MindX Online (Zoom / Google Meet)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Ngày Diễn Ra <span class="text-red-500">*</span></label>
+                        <input type="date" id="trial-date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-orange-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Giờ Bắt Đầu <span class="text-red-500">*</span></label>
+                        <input type="time" id="trial-start-time" value="08:30" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:ring-2 focus:ring-orange-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Giờ Kết Thúc <span class="text-red-500">*</span></label>
+                        <input type="time" id="trial-end-time" value="11:30" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:ring-2 focus:ring-orange-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Presets khung giờ Trial -->
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] font-bold text-slate-500 mr-1">Khung nhanh:</span>
+                    <button type="button" onclick="applyTrialTimePreset('08:30', '11:30')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 text-slate-700 text-xs font-semibold border border-slate-200 transition-colors">08:30 - 11:30</button>
+                    <button type="button" onclick="applyTrialTimePreset('09:00', '12:00')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 text-slate-700 text-xs font-semibold border border-slate-200 transition-colors">09:00 - 12:00</button>
+                    <button type="button" onclick="applyTrialTimePreset('14:00', '17:00')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 text-slate-700 text-xs font-semibold border border-slate-200 transition-colors">14:00 - 17:00</button>
+                    <button type="button" onclick="applyTrialTimePreset('18:00', '21:00')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 text-slate-700 text-xs font-semibold border border-slate-200 transition-colors">18:00 - 21:00</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-amber-950 uppercase tracking-wider mb-1">Hình Thức & Quy Chế Trial <span class="text-red-500">*</span></label>
+                        <select id="trial-mode" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-orange-500">
+                            <option value="offline_normal">Offline tại cơ sở (100.000đ + 20.000đ/HS)</option>
+                            <option value="offline_cancel_arrived_50k">Offline Hủy: Đã đến trực 30p (50.000đ)</option>
+                            <option value="offline_cancel_full_80k">Offline Hủy: Trực đủ 3h (80.000đ)</option>
+                            <option value="offline_cancel_none">Offline Hủy: Chưa đến cơ sở (0đ)</option>
+                            <option value="online_1hs_40k">Online: 1 học viên (40.000đ/ca)</option>
+                            <option value="online_2hs_60k">Online: 2 học viên (60.000đ/ca)</option>
+                            <option value="online_3hs_80k">Online: 3 học viên (80.000đ/ca)</option>
+                            <option value="online_cancel_40k">Online Hủy sát giờ (40.000đ/ca)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-amber-950 uppercase tracking-wider mb-1">Số HS Trial</label>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="changeTrialStudentCount(-1)" class="w-9 h-9 rounded-xl bg-white hover:bg-amber-100 text-amber-900 font-bold border border-amber-300 flex items-center justify-center">−</button>
+                            <input type="number" id="trial-students" value="1" min="1" max="30" class="w-full text-center font-mono font-bold text-sm py-1.5 rounded-xl border border-amber-300 bg-white outline-none">
+                            <button type="button" onclick="changeTrialStudentCount(1)" class="w-9 h-9 rounded-xl bg-white hover:bg-amber-100 text-amber-900 font-bold border border-amber-300 flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Ghi Chú</label>
+                    <input type="text" id="trial-note" placeholder="Ví dụ: Học sinh tên Minh, phụ huynh hẹn 9h..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-orange-500 outline-none">
+                </div>
+
+                <!-- Live Salary Preview -->
+                <div id="trial-live-salary-box" class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                    <div>
+                        <div class="text-[11px] font-bold text-emerald-700 uppercase">Tiền cộng vào lương tháng này:</div>
+                        <div id="trial-live-salary-desc" class="text-xs text-emerald-800 mt-0.5">Trải nghiệm Offline (1 HS: 100k + 20k*1)</div>
+                    </div>
+                    <div id="trial-live-salary-amount" class="text-xl font-extrabold font-mono text-emerald-800">120.000 ₫</div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeTrialModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition-colors">Hủy</button>
+                    <button type="submit" id="btn-submit-trial" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 shadow-md transition-all flex items-center gap-1.5">
+                        <span>💾</span>
+                        <span>Lưu Buổi Trial & Cộng Lương</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- TOAST NOTIFICATION CONTAINER -->
     <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-2xl text-sm font-semibold transition-all duration-300 z-50 transform translate-y-10 opacity-0 pointer-events-none"></div>
 
     <!-- SCRIPTS (Kèm versioning để luôn tải mã nguồn mới nhất) -->
-    <script src="amlich.js?v=11"></script>
-    <script src="app.js?v=11"></script>
+    <script src="amlich.js?v=12"></script>
+    <script src="app.js?v=12"></script>
 </body>
 </html>

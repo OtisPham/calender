@@ -1,4 +1,4 @@
-const CACHE_NAME = 'amlich-dayhoc-v11';
+const CACHE_NAME = 'amlich-dayhoc-v12';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

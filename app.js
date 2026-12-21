@@ -1328,12 +1328,58 @@ function renderTeachingCoursesList() {
     if (!listContainer) return;
     listContainer.innerHTML = '';
 
-    if (state.courses.length === 0) {
+    const singleSessions = state.sessions
+        .filter(s => s.isSingleSession)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+    if (singleSessions.length > 0) {
+        const trialCard = document.createElement('div');
+        trialCard.className = 'p-5 bg-amber-50/50 rounded-3xl border border-amber-200 shadow-sm space-y-3';
+        let totalTrialSum = 0;
+        const rowsHtml = singleSessions.map(s => {
+            const cal = calculateSessionSalary(s, state.salarySettings.hourlyRate);
+            totalTrialSum += cal.salary;
+            return `
+                <div class="p-3 bg-white rounded-2xl border border-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-slate-800">${s.title}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-900 font-bold text-[11px]">🎯 Buổi Trial Lẻ</span>
+                            <span class="font-bold text-emerald-800 font-mono">💰 ${formatCurrency(cal.salary)}</span>
+                        </div>
+                        <div class="text-slate-500 mt-1 flex flex-wrap gap-3">
+                            <span>📅 <b>${formatDateVN(s.date)}</b> (${DAY_NAMES[parseDateISO(s.date).getDay()]})</span>
+                            <span>⏰ ${s.startTime} - ${s.endTime}</span>
+                            <span>🏢 ${s.branch || 'MindX'}</span>
+                            <span>👥 ${s.trialStudents || s.studentCount || 1} HS</span>
+                        </div>
+                    </div>
+                    <button onclick="deleteSingleSession('${s.id}')" class="self-end sm:self-center px-3 py-1.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 font-bold transition-colors">
+                        Xóa
+                    </button>
+                </div>
+            `;
+        }).join('');
+
+        trialCard.innerHTML = `
+            <div class="flex items-center justify-between pb-2 border-b border-amber-200/70">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🎯</span>
+                    <h4 class="font-extrabold text-amber-950 text-sm">Các Buổi Trial Lẻ Đã Lưu (${singleSessions.length} buổi)</h4>
+                </div>
+                <span class="font-extrabold font-mono text-emerald-800 text-sm">Tổng: ${formatCurrency(totalTrialSum)}</span>
+            </div>
+            <div class="space-y-2">${rowsHtml}</div>
+        `;
+        listContainer.appendChild(trialCard);
+    }
+
+    if (state.courses.length === 0 && singleSessions.length === 0) {
         listContainer.innerHTML = `
             <div class="p-12 text-center text-slate-400 bg-slate-50 rounded-3xl border border-dashed border-slate-200">
                 <span class="text-4xl block mb-2">📚</span>
                 <p class="font-bold text-slate-700">Chưa có lớp học nào được tạo.</p>
-                <p class="text-xs text-slate-400 mt-1">Bấm nút "Lớp Mới" hoặc điền form bên trên để tự động tạo lịch 14 tuần và tính tiền lương!</p>
+                <p class="text-xs text-slate-400 mt-1">Bấm nút "Lớp Mới", "+ Buổi Trial" hoặc điền form bên trên để tự động tính tiền lương!</p>
             </div>
         `;
         return;
@@ -1660,8 +1706,8 @@ function renderModalEventsList(dateStr) {
                 ${ev.branch ? `<div class="text-xs text-slate-500">🏢 Chi nhánh: <b>${ev.branch}</b> • Sĩ số: <b>${ev.studentCount || 1} HS</b></div>` : ''}
                 ${moneyTag ? `<div class="mt-1.5 text-xs text-slate-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-100">💰 Lương: ${moneyTag}</div>` : ''}
             </div>
-            ${ev.category === 'personal' ? `
-                <button onclick="deletePersonalEvent('${ev.id}'); renderModalEventsList('${dateStr}');" class="px-2.5 py-1.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition-colors">
+            ${(ev.category === 'personal' || (ev.category === 'teaching' && ev.isSingleSession)) ? `
+                <button onclick="${ev.category === 'personal' ? `deletePersonalEvent('${ev.id}')` : `deleteSingleSession('${ev.id}')`}; renderModalEventsList('${dateStr}');" class="px-2.5 py-1.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition-colors">
                     Xóa
                 </button>
             ` : ''}
@@ -2187,6 +2233,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const personalForm = document.getElementById('form-add-personal');
     if (personalForm) personalForm.addEventListener('submit', handleAddPersonalEvent);
 
+    const trialForm = document.getElementById('form-add-trial');
+    if (trialForm) trialForm.addEventListener('submit', handleAddTrialSession);
+    setupTrialModalValidation();
+
     const todayISO = formatDateISO(new Date());
     if (teachStartDateInput) teachStartDateInput.value = todayISO;
     const personalDateInput = document.getElementById('personal-event-date');
@@ -2615,3 +2665,218 @@ window.sendTodayToTelegram = sendTodayToTelegram;
 window.sendTomorrowToTelegram = sendTomorrowToTelegram;
 window.sendUpcomingToTelegram = sendUpcomingToTelegram;
 window.exportScheduleForGitHubActions = exportScheduleForGitHubActions;
+
+// =========================================================================
+// 15. QUICK SINGLE TRIAL SESSION MODAL (CỘNG TIỀN LƯƠNG THÁNG)
+// =========================================================================
+
+function openTrialModal(defaultDateStr = null) {
+    const modal = document.getElementById('trial-session-modal');
+    if (!modal) return;
+
+    const dateInput = document.getElementById('trial-date');
+    const alertBox = document.getElementById('trial-conflict-alert');
+    if (dateInput) {
+        dateInput.value = defaultDateStr || formatDateISO(new Date());
+    }
+    if (alertBox) alertBox.classList.add('hidden');
+
+    updateTrialLivePreview();
+    checkTrialLiveConflicts();
+    modal.classList.remove('hidden');
+}
+
+function openTrialForSelectedDate() {
+    const selectedDate = document.getElementById('personal-event-date')?.value || formatDateISO(new Date());
+    closeDayDetailModal();
+    openTrialModal(selectedDate);
+}
+
+function closeTrialModal() {
+    const modal = document.getElementById('trial-session-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+function applyTrialTimePreset(start, end) {
+    const sInput = document.getElementById('trial-start-time');
+    const eInput = document.getElementById('trial-end-time');
+    if (sInput && eInput) {
+        sInput.value = start;
+        eInput.value = end;
+        updateTrialLivePreview();
+        checkTrialLiveConflicts();
+    }
+}
+
+function changeTrialStudentCount(delta) {
+    const input = document.getElementById('trial-students');
+    if (!input) return;
+    let val = Number(input.value) || 1;
+    val = Math.max(1, Math.min(30, val + delta));
+    input.value = val;
+    updateTrialLivePreview();
+}
+
+function updateTrialLivePreview() {
+    const mode = document.getElementById('trial-mode')?.value || 'offline_normal';
+    const students = Number(document.getElementById('trial-students')?.value) || 1;
+    const startTime = document.getElementById('trial-start-time')?.value || '08:30';
+    const endTime = document.getElementById('trial-end-time')?.value || '11:30';
+
+    const cal = calculateSessionSalary({
+        jobType: 'trial',
+        trialType: mode,
+        trialStudents: students,
+        studentCount: students,
+        startTime,
+        endTime
+    }, state.salarySettings.hourlyRate);
+
+    const descEl = document.getElementById('trial-live-salary-desc');
+    const amountEl = document.getElementById('trial-live-salary-amount');
+    if (descEl) descEl.textContent = cal.noteDesc;
+    if (amountEl) amountEl.textContent = formatCurrency(cal.salary);
+}
+
+function checkTrialLiveConflicts() {
+    const date = document.getElementById('trial-date')?.value;
+    const start = document.getElementById('trial-start-time')?.value;
+    const end = document.getElementById('trial-end-time')?.value;
+    const alertBox = document.getElementById('trial-conflict-alert');
+    const submitBtn = document.getElementById('btn-submit-trial');
+    if (!alertBox || !submitBtn) return;
+
+    if (!date || !start || !end) {
+        alertBox.classList.add('hidden');
+        submitBtn.disabled = false;
+        return;
+    }
+
+    if (timeToMinutes(end) <= timeToMinutes(start)) {
+        alertBox.innerHTML = `<div class="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-medium">⚠️ Giờ kết thúc phải sau giờ bắt đầu!</div>`;
+        alertBox.classList.remove('hidden');
+        submitBtn.disabled = true;
+        return;
+    }
+
+    const candidate = { date, startTime: start, endTime: end, title: 'Ca Trial mới' };
+    const existing = getAllRawEventsForDate(date);
+    const conflicts = validateEventConflicts(candidate, existing);
+
+    if (conflicts.length > 0) {
+        let detailsHtml = conflicts.map(c => `<li><b>${c.conflictingWith.title}</b> (${c.conflictingWith.startTime} - ${c.conflictingWith.endTime}): ${c.description}</li>`).join('');
+        alertBox.innerHTML = `
+            <div class="p-3.5 bg-red-50 border border-red-300 text-red-800 rounded-xl text-xs space-y-1.5">
+                <div class="font-bold flex items-center gap-1.5 text-red-700"><span>🚫</span><span>XUNG ĐỘT LỊCH (QUY TẮC 30 PHÚT)!</span></div>
+                <ul class="list-disc list-inside space-y-0.5 text-red-700">${detailsHtml}</ul>
+            </div>
+        `;
+        alertBox.classList.remove('hidden');
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    } else {
+        alertBox.classList.add('hidden');
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+}
+
+function setupTrialModalValidation() {
+    ['trial-date', 'trial-start-time', 'trial-end-time'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', () => {
+                updateTrialLivePreview();
+                checkTrialLiveConflicts();
+            });
+        }
+    });
+    const modeEl = document.getElementById('trial-mode');
+    if (modeEl) modeEl.addEventListener('change', updateTrialLivePreview);
+    const stuEl = document.getElementById('trial-students');
+    if (stuEl) stuEl.addEventListener('input', updateTrialLivePreview);
+}
+
+function handleAddTrialSession(e) {
+    e.preventDefault();
+    const title = document.getElementById('trial-title').value.trim() || 'Ca Trải Nghiệm (Trial)';
+    const branch = document.getElementById('trial-branch').value;
+    const date = document.getElementById('trial-date').value;
+    const startTime = document.getElementById('trial-start-time').value;
+    const endTime = document.getElementById('trial-end-time').value;
+    const trialType = document.getElementById('trial-mode').value;
+    const trialStudents = Number(document.getElementById('trial-students').value) || 1;
+    const note = document.getElementById('trial-note').value.trim();
+
+    if (!date || !startTime || !endTime) {
+        alert('Vui lòng chọn ngày và giờ cho buổi Trial!');
+        return;
+    }
+
+    const candidate = {
+        id: 'trial-' + Date.now(),
+        courseId: null,
+        isSingleSession: true,
+        courseTitle: title,
+        title,
+        branch,
+        location: branch,
+        date,
+        startTime,
+        endTime,
+        role: 'LEC',
+        jobType: 'trial',
+        trialType,
+        trialStudents,
+        studentCount: trialStudents,
+        note,
+        status: 'safe',
+        createdAt: new Date().toISOString()
+    };
+
+    const existing = getAllRawEventsForDate(date);
+    const conflicts = validateEventConflicts(candidate, existing);
+    if (conflicts.length > 0) {
+        alert('Không thể lưu! Khung giờ bị xung đột với sự kiện khác theo quy tắc 30 phút.');
+        return;
+    }
+
+    const salCal = calculateSessionSalary(candidate, state.salarySettings.hourlyRate);
+    candidate.salaryInfo = salCal;
+
+    state.sessions.push(candidate);
+    saveStorage();
+    closeTrialModal();
+    renderCurrentView();
+
+    showToast(`Đã thêm buổi Trial (${formatCurrency(salCal.salary)}) vào lương tháng!`, 'success');
+    notifyTelegramOnNewTrial(candidate, salCal);
+}
+
+function deleteSingleSession(sessionId) {
+    if (!confirm('Bạn có chắc muốn xóa buổi Trial lẻ này khỏi lịch và bảng lương?')) return;
+    state.sessions = state.sessions.filter(s => s.id !== sessionId);
+    saveStorage();
+    renderCurrentView();
+    showToast('Đã xóa buổi Trial lẻ!', 'info');
+}
+
+async function notifyTelegramOnNewTrial(sess, salCal) {
+    if (!state.telegramSettings.autoOnCreate) return;
+    if (!state.telegramSettings.botToken || !state.telegramSettings.chatId) return;
+
+    let msg = `🎯 <b>ĐÃ THÊM BUỔI TRIAL MỚI</b>\n`;
+    msg += `• Ca: <b>${escapeTelegramHTML(sess.title)}</b>\n`;
+    msg += `• Ngày: ${DAY_NAMES[parseDateISO(sess.date).getDay()]}, ${formatDateVN(sess.date)} (${sess.startTime} - ${sess.endTime})\n`;
+    msg += `• Chi nhánh: 🏢 ${escapeTelegramHTML(sess.branch)}\n`;
+    msg += `• Hình thức: ${escapeTelegramHTML(salCal.noteDesc)}\n`;
+    msg += `• Cộng vào lương tháng: 💰 <b>${formatCurrency(salCal.salary)}</b>`;
+    await sendTelegramMessage(msg);
+}
+
+window.openTrialModal = openTrialModal;
+window.openTrialForSelectedDate = openTrialForSelectedDate;
+window.closeTrialModal = closeTrialModal;
+window.applyTrialTimePreset = applyTrialTimePreset;
+window.changeTrialStudentCount = changeTrialStudentCount;
+window.deleteSingleSession = deleteSingleSession;
