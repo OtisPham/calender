@@ -699,27 +699,85 @@ function previewTeachingSchedule(courseData) {
 // 7. TIME PRESETS & DURATION PILLS LOGIC (DESIGN TASTE FRONTEND)
 // =========================================================================
 
+function syncTeachTimeSliderUI(startStr, endStr) {
+    const sMin = timeToMinutes(startStr);
+    const eMin = timeToMinutes(endStr);
+
+    const sInput = document.getElementById('teach-start-time');
+    const eInput = document.getElementById('teach-end-time');
+    const sSlider = document.getElementById('slider-teach-start');
+    const eSlider = document.getElementById('slider-teach-end');
+    const sDisp = document.getElementById('display-teach-start');
+    const eDisp = document.getElementById('display-teach-end');
+    const fill = document.getElementById('teach-time-range-fill');
+    const durBadge = document.getElementById('teach-time-duration-badge');
+
+    if (sInput) sInput.value = startStr;
+    if (eInput) eInput.value = endStr;
+    if (sSlider) sSlider.value = sMin;
+    if (eSlider) eSlider.value = eMin;
+    if (sDisp) sDisp.textContent = startStr;
+    if (eDisp) eDisp.textContent = endStr;
+
+    if (fill) {
+        const leftPct = (sMin / 1440) * 100;
+        const widthPct = Math.max(1, ((eMin - sMin) / 1440) * 100);
+        fill.style.left = `${leftPct}%`;
+        fill.style.width = `${widthPct}%`;
+    }
+    if (durBadge) {
+        const hrs = (eMin - sMin) / 60;
+        durBadge.textContent = `${hrs % 1 === 0 ? hrs.toFixed(0) : hrs.toFixed(2).replace(/0$/, '')} giờ`;
+    }
+    highlightActiveTimePreset(startStr, endStr);
+    updateLiveSalaryEstimate();
+}
+
+function onTimeSliderInput(which, rawVal) {
+    let sMin = which === 'start' ? Number(rawVal) : timeToMinutes(document.getElementById('teach-start-time')?.value || '18:00');
+    let eMin = which === 'end' ? Number(rawVal) : timeToMinutes(document.getElementById('teach-end-time')?.value || '20:30');
+
+    if (which === 'start' && sMin >= eMin) {
+        eMin = Math.min(1440, sMin + 30);
+        if (eMin <= sMin) sMin = eMin - 15;
+    } else if (which === 'end' && eMin <= sMin) {
+        sMin = Math.max(0, eMin - 30);
+        if (eMin <= sMin) eMin = sMin + 15;
+    }
+    syncTeachTimeSliderUI(minutesToTime(sMin), minutesToTime(eMin));
+}
+
+function nudgeTeachTime(which, deltaMin) {
+    let sMin = timeToMinutes(document.getElementById('teach-start-time')?.value || '18:00');
+    let eMin = timeToMinutes(document.getElementById('teach-end-time')?.value || '20:30');
+
+    if (which === 'start') {
+        sMin = Math.max(0, Math.min(1425, sMin + deltaMin));
+        if (sMin >= eMin) eMin = Math.min(1440, sMin + 30);
+    } else {
+        eMin = Math.max(15, Math.min(1440, eMin + deltaMin));
+        if (eMin <= sMin) sMin = Math.max(0, eMin - 30);
+    }
+    syncTeachTimeSliderUI(minutesToTime(sMin), minutesToTime(eMin));
+}
+
+window.onTimeSliderInput = onTimeSliderInput;
+window.nudgeTeachTime = nudgeTeachTime;
+
 /**
  * Đặt nhanh khung giờ ca học chuẩn
  */
 function applyTimePreset(start, end) {
-    const sInput = document.getElementById('teach-start-time');
-    const eInput = document.getElementById('teach-end-time');
-    if (sInput && eInput) {
-        sInput.value = start;
-        eInput.value = end;
-        highlightActiveTimePreset(start, end);
-        updateLiveSalaryEstimate();
-    }
+    syncTeachTimeSliderUI(start, end);
 }
 
 function highlightActiveTimePreset(start, end) {
     const buttons = document.querySelectorAll('.time-preset-btn');
     buttons.forEach(btn => {
         if (btn.dataset.start === start && btn.dataset.end === end) {
-            btn.className = 'time-preset-btn px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 bg-emerald-800 text-white shadow-sm ring-2 ring-emerald-500 scale-[0.98]';
+            btn.className = 'time-preset-btn px-2.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 bg-emerald-800 text-white shadow-sm ring-2 ring-emerald-500 scale-[0.98] text-center flex flex-col items-center';
         } else {
-            btn.className = 'time-preset-btn px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95';
+            btn.className = 'time-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center';
         }
     });
 }
@@ -729,15 +787,12 @@ function highlightActiveTimePreset(start, end) {
  */
 function applyDurationHours(hours) {
     const sInput = document.getElementById('teach-start-time');
-    const eInput = document.getElementById('teach-end-time');
-    if (!sInput || !eInput || !sInput.value) return;
+    if (!sInput || !sInput.value) return;
 
     const sMin = timeToMinutes(sInput.value);
     const eMin = sMin + hours * 60;
     if (eMin <= 24 * 60) {
-        eInput.value = minutesToTime(eMin);
-        highlightActiveTimePreset(sInput.value, eInput.value);
-        updateLiveSalaryEstimate();
+        syncTeachTimeSliderUI(sInput.value, minutesToTime(eMin));
     }
 }
 
@@ -2367,8 +2422,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (personalDateInput) personalDateInput.value = todayISO;
     if (teachDaySelect) teachDaySelect.value = new Date().getDay();
 
-    // Khởi tạo live estimate
-    updateLiveSalaryEstimate();
+    // Khởi tạo live estimate & 24h slider UI
+    syncTeachTimeSliderUI('18:00', '20:30');
     updateTelegramHeaderIndicator();
     checkAutoDailyTelegram();
     if (state.telegramSettings.autoSyncCommands !== false) {

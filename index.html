@@ -67,6 +67,43 @@
         body {
             -webkit-tap-highlight-color: transparent;
         }
+        /* Smooth 24h Range Sliders */
+        input[type="range"].time-slider-24h {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"].time-slider-24h::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            background: #047857;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(4, 120, 87, 0.35);
+            cursor: grab;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        input[type="range"].time-slider-24h::-webkit-slider-thumb:hover,
+        input[type="range"].time-slider-24h::-webkit-slider-thumb:active {
+            transform: scale(1.15);
+            box-shadow: 0 3px 12px rgba(4, 120, 87, 0.5);
+            cursor: grabbing;
+        }
+        input[type="range"].time-slider-24h::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            background: #047857;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(4, 120, 87, 0.35);
+            cursor: grab;
+        }
     </style>
 </head>
 <body class="h-full font-sans text-slate-800 flex flex-col antialiased selection:bg-emerald-200 selection:text-emerald-900">
@@ -526,20 +563,68 @@
                             </div>
                         </div>
 
-                        <!-- Giờ Bắt Đầu - Kết Thúc & Duration Pills -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200/60">
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Giờ bắt đầu:</label>
-                                    <input type="time" id="teach-start-time" value="18:00" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:ring-2 focus:ring-emerald-500 bg-white outline-none">
+                        <!-- Giờ Bắt Đầu - Kết Thúc 24h (Trượt mượt mà + Nút ±15p + Duration Pills) -->
+                        <div class="pt-3 border-t border-slate-200/70 space-y-4">
+                            <input type="hidden" id="teach-start-time" value="18:00" required>
+                            <input type="hidden" id="teach-end-time" value="20:30" required>
+
+                            <!-- Thanh hiển thị 24h tổng quan -->
+                            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-bold text-slate-700 flex items-center gap-1.5">
+                                        <span>🕒</span>
+                                        <span>Khung giờ 24h đã chọn:</span>
+                                    </span>
+                                    <span id="teach-time-duration-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold font-mono text-xs">2.5 giờ</span>
                                 </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Giờ kết thúc:</label>
-                                    <input type="time" id="teach-end-time" value="20:30" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:ring-2 focus:ring-emerald-500 bg-white outline-none">
+
+                                <!-- Thanh timeline 24h trực quan -->
+                                <div class="space-y-1">
+                                    <div class="relative h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
+                                        <div id="teach-time-range-fill" class="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-150" style="left: 75%; width: 10.4167%;"></div>
+                                    </div>
+                                    <div class="flex justify-between text-[10px] font-mono text-slate-400 px-0.5">
+                                        <span>00:00</span>
+                                        <span>06:00</span>
+                                        <span>12:00</span>
+                                        <span>18:00</span>
+                                        <span>24:00</span>
+                                    </div>
+                                </div>
+
+                                <!-- 2 Thanh trượt 24h mượt mà -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                                    <!-- Giờ bắt đầu -->
+                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Giờ bắt đầu (24h)</span>
+                                            <div class="flex items-center gap-1.5">
+                                                <button type="button" onclick="nudgeTeachTime('start', -15)" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 active:scale-95 transition-all">−15p</button>
+                                                <span id="display-teach-start" class="min-w-[64px] text-center font-mono font-extrabold text-base text-emerald-800 bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200 shadow-2xs">18:00</span>
+                                                <button type="button" onclick="nudgeTeachTime('start', 15)" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 active:scale-95 transition-all">+15p</button>
+                                            </div>
+                                        </div>
+                                        <input type="range" id="slider-teach-start" min="0" max="1425" step="15" value="1080" oninput="onTimeSliderInput('start', this.value)" class="w-full time-slider-24h">
+                                    </div>
+
+                                    <!-- Giờ kết thúc -->
+                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Giờ kết thúc (24h)</span>
+                                            <div class="flex items-center gap-1.5">
+                                                <button type="button" onclick="nudgeTeachTime('end', -15)" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 active:scale-95 transition-all">−15p</button>
+                                                <span id="display-teach-end" class="min-w-[64px] text-center font-mono font-extrabold text-base text-emerald-800 bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200 shadow-2xs">20:30</span>
+                                                <button type="button" onclick="nudgeTeachTime('end', 15)" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 active:scale-95 transition-all">+15p</button>
+                                            </div>
+                                        </div>
+                                        <input type="range" id="slider-teach-end" min="15" max="1440" step="15" value="1230" oninput="onTimeSliderInput('end', this.value)" class="w-full time-slider-24h">
+                                    </div>
                                 </div>
                             </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Thời lượng ca học (Cộng dồn nhanh):</label>
+
+                            <!-- Duration Pills -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold text-slate-600">Thời lượng ca học (Cộng dồn nhanh từ giờ bắt đầu):</span>
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <button type="button" onclick="applyDurationHours(1.0)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 shadow-2xs active:scale-95 transition-all">+1.0h</button>
                                     <button type="button" onclick="applyDurationHours(1.5)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 shadow-2xs active:scale-95 transition-all">+1.5h</button>
@@ -985,7 +1070,7 @@
     <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-2xl text-sm font-semibold transition-all duration-300 z-50 transform translate-y-10 opacity-0 pointer-events-none"></div>
 
     <!-- SCRIPTS (Kèm versioning để luôn tải mã nguồn mới nhất) -->
-    <script src="amlich.js?v=19"></script>
-    <script src="app.js?v=19"></script>
+    <script src="amlich.js?v=20"></script>
+    <script src="app.js?v=20"></script>
 </body>
 </html>
