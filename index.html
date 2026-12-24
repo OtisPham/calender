@@ -408,7 +408,7 @@
                             Loại Công Việc / Lớp Học <span class="text-red-500">*</span>
                         </label>
                         <select id="teach-job-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
-                            <option value="regular">Lớp học chính thức (13–14 tuần)</option>
+                            <option value="regular">Lớp học chính thức (LEC 15 tuần • TA 13 tuần)</option>
                             <option value="single">Dạy thay / 1 buổi đơn (Chỉ tính 1 buổi)</option>
                             <option value="makeup">Dạy bù (Make up)</option>
                             <option value="trial">Ca trải nghiệm (Trial)</option>
@@ -501,9 +501,11 @@
                             <option value="11">Tuần 11</option>
                             <option value="12">Tuần 12</option>
                             <option value="13">Tuần 13</option>
+                            <option value="14">Tuần 14</option>
+                            <option value="15">Tuần 15</option>
                         </select>
                         <div id="badge-weeks-rule" class="text-[11px] font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 mt-1">
-                            👨‍🏫 LEC: Đầy đủ đến Tuần 14
+                            👨‍🏫 LEC: Đầy đủ đến Tuần 15
                         </div>
                     </div>
 
@@ -518,43 +520,10 @@
                             <span class="text-[11px] text-slate-500 font-medium">Bấm chọn ca chuẩn MindX hoặc chỉnh giờ thủ công bên dưới</span>
                         </div>
 
-                        <!-- 8 Khung Giờ Presets Chuẩn MindX -->
+                        <!-- Khung Giờ Presets Chuẩn MindX + Khung Giờ Tự Động Lưu -->
                         <div>
-                            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Khung giờ phổ biến MindX (Bấm 1 chạm):</div>
-                            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-                                <button type="button" onclick="applyTimePreset('08:00', '10:00')" data-start="08:00" data-end="10:00" class="time-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center">
-                                    <span class="font-bold text-slate-900">08:00 - 10:00</span>
-                                    <span class="text-[10px] text-slate-400 font-normal">Sáng 1 (2h)</span>
-                                </button>
-                                <button type="button" onclick="applyTimePreset('09:30', '11:30')" data-start="09:30" data-end="11:30" class="time-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center">
-                                    <span class="font-bold text-slate-900">09:30 - 11:30</span>
-                                    <span class="text-[10px] text-slate-400 font-normal">Sáng 2 (2h)</span>
-                                </button>
-                                <button type="button" onclick="applyTimePreset('14:00', '16:00')" data-start="14:00" data-end="16:00" class="time-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center">
-                                    <span class="font-bold text-slate-900">14:00 - 16:00</span>
-                                    <span class="text-[10px] text-slate-400 font-normal">Chiều 1 (2h)</span>
-                                </button>
-                                <button type="button" onclick="applyTimePreset('15:30', '17:30')" data-start="15:30" data-end="17:30" class="time-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center">
-                                    <span class="font-bold text-slate-900">15:30 - 17:30</span>
-                                    <span class="text-[10px] text-slate-400 font-normal">Chiều 2 (2h)</span>
-                                </button>
-                                <button type="button" onclick="applyTimePreset('17:30', '19:30')" data-start="17:30" data-end="19:30" class="time-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center">
-                                    <span class="font-bold text-slate-900">17:30 - 19:30</span>
-                                    <span class="text-[10px] text-slate-400 font-normal">Tối 1 (2h)</span>
-                                </button>
-                                <button type="button" onclick="applyTimePreset('18:00', '20:00')" data-start="18:00" data-end="20:00" class="time-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center">
-                                    <span class="font-bold text-slate-900">18:00 - 20:00</span>
-                                    <span class="text-[10px] text-slate-400 font-normal">Tối 2 (2h)</span>
-                                </button>
-                                <button type="button" onclick="applyTimePreset('18:00', '20:30')" data-start="18:00" data-end="20:30" class="time-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center">
-                                    <span class="font-bold text-slate-900">18:00 - 20:30</span>
-                                    <span class="text-[10px] text-slate-400 font-normal">Tối 3 (2.5h)</span>
-                                </button>
-                                <button type="button" onclick="applyTimePreset('19:30', '21:30')" data-start="19:30" data-end="21:30" class="time-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center">
-                                    <span class="font-bold text-slate-900">19:30 - 21:30</span>
-                                    <span class="text-[10px] text-slate-400 font-normal">Tối 4 (2h)</span>
-                                </button>
-                            </div>
+                            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Khung giờ phổ biến MindX & Đã lưu (Bấm 1 chạm):</div>
+                            <div id="time-presets-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2"></div>
                         </div>
 
                         <!-- Giờ Bắt Đầu - Kết Thúc 24h (Trượt mượt mà + Nút ±15p + Duration Pills) -->
@@ -1074,7 +1043,7 @@
     <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-2xl text-sm font-semibold transition-all duration-300 z-50 transform translate-y-10 opacity-0 pointer-events-none"></div>
 
     <!-- SCRIPTS (Kèm versioning để luôn tải mã nguồn mới nhất) -->
-    <script src="amlich.js?v=21"></script>
-    <script src="app.js?v=21"></script>
+    <script src="amlich.js?v=22"></script>
+    <script src="app.js?v=22"></script>
 </body>
 </html>

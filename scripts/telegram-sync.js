@@ -336,7 +336,7 @@ async function main() {
             const [sy, sm, sd] = parsed.startDate.split('-').map(Number);
             const startObj = new Date(Date.UTC(sy, sm - 1, sd));
             const courseId = `course-${Date.now()}-${upd.update_id}`;
-            const totalWeeks = parsed.role === 'TA' ? 13 : 14;
+            const totalWeeks = parsed.role === 'TA' ? 13 : 15;
             const course = {
                 id: courseId,
                 title: parsed.title,

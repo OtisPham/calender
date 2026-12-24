@@ -89,7 +89,7 @@ function formatCurrency(val) {
 function formatTeachingLine(ev) {
     const timeRange = `${ev.startTime} - ${ev.endTime}`;
     const courseName = ev.courseTitle || ev.title || 'Lớp dạy';
-    const maxW = ev.totalWeeks || (ev.role === 'TA' ? 13 : 14);
+    const maxW = ev.totalWeeks || (ev.role === 'TA' ? 13 : 15);
     const sessionNum = ev.weekNumber ? `Buổi ${ev.weekNumber}/${maxW}` : '';
     const jobLabel = ev.jobType === 'trial' ? '🎯 Trial' : ev.jobType === 'makeup' ? '🔄 Dạy bù' : (ev.role === 'TA' ? '🧑‍🏫 TA' : '👨‍🏫 LEC');
     const branchText = ev.branch ? escapeHTML(ev.branch) : 'MindX';

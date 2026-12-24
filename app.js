@@ -13,7 +13,8 @@ const STORAGE_KEYS = {
     PERSONAL: 'amlich_personal_events',
     FILTERS: 'amlich_calendar_filters',
     SALARY: 'amlich_salary_settings',
-    TELEGRAM: 'amlich_telegram_settings'
+    TELEGRAM: 'amlich_telegram_settings',
+    TIME_PRESETS: 'amlich_custom_time_presets'
 };
 
 const state = {
@@ -42,6 +43,7 @@ const state = {
         lastDailySentDate: '',
         lastUpdateId: 0
     },
+    customTimePresets: [],
     deferredPrompt: null
 };
 
@@ -92,6 +94,11 @@ function initStorage() {
         if (savedTelegram) {
             state.telegramSettings = { ...state.telegramSettings, ...savedTelegram };
         }
+
+        const savedPresets = JSON.parse(localStorage.getItem(STORAGE_KEYS.TIME_PRESETS));
+        if (Array.isArray(savedPresets)) {
+            state.customTimePresets = savedPresets;
+        }
     } catch (e) {
         console.error('Lỗi khi đọc LocalStorage:', e);
     }
@@ -105,6 +112,7 @@ function saveStorage() {
         localStorage.setItem(STORAGE_KEYS.FILTERS, JSON.stringify(state.filters));
         localStorage.setItem(STORAGE_KEYS.SALARY, JSON.stringify(state.salarySettings));
         localStorage.setItem(STORAGE_KEYS.TELEGRAM, JSON.stringify(state.telegramSettings));
+        localStorage.setItem(STORAGE_KEYS.TIME_PRESETS, JSON.stringify(state.customTimePresets));
     } catch (e) {
         console.error('Lỗi khi ghi LocalStorage:', e);
     }
@@ -554,7 +562,7 @@ function previewTeachingSchedule(courseData) {
     const isSingleOnly = (jobType === 'single');
     const startObj = parseDateISO(startDate);
     const targetDay = isSingleOnly ? startObj.getDay() : Number(dayOfWeek);
-    const totalWeeks = isSingleOnly ? 1 : (courseData.weeksCount ? Number(courseData.weeksCount) : (role === 'TA' ? 13 : 14));
+    const totalWeeks = isSingleOnly ? 1 : (courseData.weeksCount ? Number(courseData.weeksCount) : (role === 'TA' ? 13 : 15));
     const firstWeekNum = isSingleOnly ? 1 : Math.min(totalWeeks, Math.max(1, Number(startWeek) || 1));
 
     let currentDayOfWeek = startObj.getDay();
@@ -868,6 +876,76 @@ function syncTeachTimeSliderUI(startStr, endStr, scrollWheels = true) {
     updateLiveSalaryEstimate();
 }
 
+const DEFAULT_TIME_PRESETS = [
+    { start: '08:00', end: '10:00', label: 'Sáng 1 (2h)' },
+    { start: '09:30', end: '11:30', label: 'Sáng 2 (2h)' },
+    { start: '14:00', end: '16:00', label: 'Chiều 1 (2h)' },
+    { start: '15:30', end: '17:30', label: 'Chiều 2 (2h)' },
+    { start: '17:30', end: '19:30', label: 'Tối 1 (2h)' },
+    { start: '18:00', end: '20:00', label: 'Tối 2 (2h)' },
+    { start: '18:00', end: '20:30', label: 'Tối 3 (2.5h)' },
+    { start: '19:30', end: '21:30', label: 'Tối 4 (2h)' }
+];
+
+function renderTimePresetsGrid() {
+    const grid = document.getElementById('time-presets-grid');
+    if (!grid) return;
+
+    const curStart = document.getElementById('teach-start-time')?.value || '18:00';
+    const curEnd = document.getElementById('teach-end-time')?.value || '20:30';
+    const allPresets = [
+        ...DEFAULT_TIME_PRESETS.map(p => ({ ...p, isCustom: false })),
+        ...(state.customTimePresets || []).map(p => ({ ...p, isCustom: true }))
+    ];
+
+    grid.innerHTML = allPresets.map(p => {
+        const isActive = (p.start === curStart && p.end === curEnd);
+        const cls = isActive
+            ? 'time-preset-btn relative px-2.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 bg-emerald-800 text-white shadow-sm ring-2 ring-emerald-500 scale-[0.98] text-center flex flex-col items-center'
+            : 'time-preset-btn relative px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center';
+        const subCls = isActive ? 'text-[10px] text-emerald-200 font-normal' : 'text-[10px] text-slate-400 font-normal';
+        const delBtn = p.isCustom
+            ? `<span onclick="event.stopPropagation(); deleteCustomTimePreset('${p.start}', '${p.end}');" title="Xóa khung giờ này" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow hover:bg-red-600">×</span>`
+            : '';
+        return `
+            <button type="button" onclick="applyTimePreset('${p.start}', '${p.end}')" data-start="${p.start}" data-end="${p.end}" class="${cls}">
+                ${delBtn}
+                <span class="font-bold font-mono">${p.start} - ${p.end}</span>
+                <span class="${subCls}">${p.label}</span>
+            </button>
+        `;
+    }).join('');
+}
+
+function saveCustomTimePresetIfNew(start, end) {
+    if (!start || !end) return;
+    const durMin = timeToMinutes(end) - timeToMinutes(start);
+    if (durMin <= 0) return;
+
+    const existsInDefault = DEFAULT_TIME_PRESETS.some(p => p.start === start && p.end === end);
+    const existsInCustom = (state.customTimePresets || []).some(p => p.start === start && p.end === end);
+    if (existsInDefault || existsInCustom) return;
+
+    const hrs = durMin / 60;
+    const hrsStr = hrs % 1 === 0 ? `${hrs.toFixed(0)}h` : `${hrs.toFixed(1)}h`;
+    state.customTimePresets.push({
+        start,
+        end,
+        label: `Đã lưu (${hrsStr})`
+    });
+    saveStorage();
+    renderTimePresetsGrid();
+}
+
+function deleteCustomTimePreset(start, end) {
+    state.customTimePresets = (state.customTimePresets || []).filter(p => !(p.start === start && p.end === end));
+    saveStorage();
+    renderTimePresetsGrid();
+    showToast(`Đã xóa khung giờ ${start} - ${end}`, 'info');
+}
+
+window.deleteCustomTimePreset = deleteCustomTimePreset;
+
 /**
  * Đặt nhanh khung giờ ca học chuẩn
  */
@@ -878,10 +956,13 @@ function applyTimePreset(start, end) {
 function highlightActiveTimePreset(start, end) {
     const buttons = document.querySelectorAll('.time-preset-btn');
     buttons.forEach(btn => {
-        if (btn.dataset.start === start && btn.dataset.end === end) {
-            btn.className = 'time-preset-btn px-2.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 bg-emerald-800 text-white shadow-sm ring-2 ring-emerald-500 scale-[0.98] text-center flex flex-col items-center';
-        } else {
-            btn.className = 'time-preset-btn px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center';
+        const isActive = (btn.dataset.start === start && btn.dataset.end === end);
+        btn.className = isActive
+            ? 'time-preset-btn relative px-2.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 bg-emerald-800 text-white shadow-sm ring-2 ring-emerald-500 scale-[0.98] text-center flex flex-col items-center'
+            : 'time-preset-btn relative px-2.5 py-2 rounded-xl text-xs font-medium transition-all duration-150 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-xs active:scale-95 text-center flex flex-col items-center';
+        const sub = btn.querySelector('span:last-child');
+        if (sub) {
+            sub.className = isActive ? 'text-[10px] text-emerald-200 font-normal' : 'text-[10px] text-slate-400 font-normal';
         }
     });
 }
@@ -963,7 +1044,7 @@ function updateLiveSalaryEstimate() {
     const roleVal = roleInput ? roleInput.value : 'LEC';
     const jobVal = jobTypeInput ? jobTypeInput.value : 'regular';
     const isSingleOnly = (jobVal === 'single');
-    const totalWeeks = isSingleOnly ? 1 : (roleVal === 'TA' ? 13 : 14);
+    const totalWeeks = isSingleOnly ? 1 : (roleVal === 'TA' ? 13 : 15);
     const startWeekInput = document.getElementById('teach-start-week');
     const startWeek = isSingleOnly ? 1 : (startWeekInput ? Math.min(totalWeeks, Math.max(1, Number(startWeekInput.value) || 1)) : 1);
     const sessionsCount = isSingleOnly ? 1 : (totalWeeks - startWeek + 1);
@@ -974,10 +1055,10 @@ function updateLiveSalaryEstimate() {
             badgeWeeksRule.innerHTML = `⚡ <b>1 buổi đơn (Dạy thay)</b> • Không lặp lại`;
             badgeWeeksRule.className = 'text-[11px] font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200 mt-1';
         } else if (roleVal === 'TA') {
-            badgeWeeksRule.innerHTML = `🧑‍🏫 TA: Tự động đến <b>Tuần 13</b> (bỏ Tuần 14) • Còn <b>${sessionsCount} buổi</b>`;
+            badgeWeeksRule.innerHTML = `🧑‍🏫 TA: Tự động đến <b>Tuần 13</b> (bỏ Tuần 14–15) • Còn <b>${sessionsCount} buổi</b>`;
             badgeWeeksRule.className = 'text-[11px] font-medium text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200 mt-1';
         } else {
-            badgeWeeksRule.innerHTML = `👨‍🏫 LEC: Đầy đủ đến <b>Tuần 14</b> • Tổng <b>${sessionsCount} buổi</b>`;
+            badgeWeeksRule.innerHTML = `👨‍🏫 LEC: Đầy đủ đến <b>Tuần 15</b> • Tổng <b>${sessionsCount} buổi</b>`;
             badgeWeeksRule.className = 'text-[11px] font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 mt-1';
         }
     }
@@ -1688,7 +1769,7 @@ function renderTeachingCoursesList() {
                             👥 ${c.studentCount || 1} học viên
                         </span>
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">
-                            💰 ${formatCurrency(totalCourseSalary)} / ${courseSessions.length} buổi (Tuần ${c.startWeek || 1}→${c.weeksCount || (c.role === 'TA' ? 13 : 14)})
+                            💰 ${formatCurrency(totalCourseSalary)} / ${courseSessions.length} buổi (Tuần ${c.startWeek || 1}→${c.weeksCount || (c.role === 'TA' ? 13 : 15)})
                         </span>
                     </div>
                     <div class="text-xs text-slate-500 mt-1.5 flex flex-wrap items-center gap-4">
@@ -2228,6 +2309,9 @@ function confirmSaveTeachingCourse() {
     const savedCourseData = pendingCourseData;
     if (!savedCourseData.isSingleOnly && savedCourseData.course) {
         state.courses.push(savedCourseData.course);
+        saveCustomTimePresetIfNew(savedCourseData.course.startTime, savedCourseData.course.endTime);
+    } else if (savedCourseData.sessions && savedCourseData.sessions[0]) {
+        saveCustomTimePresetIfNew(savedCourseData.sessions[0].startTime, savedCourseData.sessions[0].endTime);
     }
     state.sessions.push(...savedCourseData.sessions);
     saveStorage();
@@ -2255,9 +2339,24 @@ function closeTeachPreviewModal() {
     if (modal) modal.classList.add('hidden');
 }
 
+function syncStartWeekDropdownOptions(roleVal) {
+    const startWeekSel = document.getElementById('teach-start-week');
+    if (!startWeekSel) return;
+    const maxW = roleVal === 'TA' ? 13 : 15;
+    const prevVal = Math.min(maxW, Math.max(1, Number(startWeekSel.value) || 1));
+
+    let html = '';
+    for (let w = 1; w <= maxW; w++) {
+        const label = w === 1 ? 'Tuần 1 (Từ đầu khóa)' : w === 2 ? 'Tuần 2 (Ví dụ: PTI16)' : `Tuần ${w}`;
+        html += `<option value="${w}" ${w === prevVal ? 'selected' : ''}>${label}</option>`;
+    }
+    startWeekSel.innerHTML = html;
+}
+
 // Bật tắt trường ca Trial linh hoạt
 function setupTeachingFormDynamicFields() {
     const jobTypeSelect = document.getElementById('teach-job-type');
+    const roleSelect = document.getElementById('teach-role');
     const roleWrapper = document.getElementById('wrapper-teach-role');
     const trialTypeWrapper = document.getElementById('wrapper-teach-trial-type');
     const dayOfWeekWrapper = document.getElementById('wrapper-teach-day-of-week');
@@ -2281,8 +2380,16 @@ function setupTeachingFormDynamicFields() {
             if (dayOfWeekWrapper) dayOfWeekWrapper.classList.remove('hidden');
             if (startWeekWrapper) startWeekWrapper.classList.remove('hidden');
         }
+        if (roleSelect) syncStartWeekDropdownOptions(roleSelect.value);
         if (studentCountInput) updateStudentCountBadge(Number(studentCountInput.value));
         updateLiveSalaryEstimate();
+    }
+
+    if (roleSelect) {
+        roleSelect.addEventListener('change', () => {
+            syncStartWeekDropdownOptions(roleSelect.value);
+            updateLiveSalaryEstimate();
+        });
     }
 
     if (jobTypeSelect) {
@@ -2536,7 +2643,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (personalDateInput) personalDateInput.value = todayISO;
     if (teachDaySelect) teachDaySelect.value = new Date().getDay();
 
-    // Khởi tạo live estimate & Apple iOS Alarm 24h scroll wheels
+    // Khởi tạo live estimate, presets & Apple iOS Alarm 24h scroll wheels
+    renderTimePresetsGrid();
     initAppleTimeWheels();
     syncTeachTimeSliderUI('18:00', '20:30', false);
     updateTelegramHeaderIndicator();
@@ -2782,7 +2890,7 @@ async function sendTelegramMessage(htmlText, customToken = null, customChatId = 
 function formatTeachingSessionTelegramLine(ev) {
     const timeRange = `${ev.startTime} - ${ev.endTime}`;
     const courseName = ev.courseTitle || ev.title || 'Lớp dạy';
-    const maxW = ev.totalWeeks || (ev.role === 'TA' ? 13 : 14);
+    const maxW = ev.totalWeeks || (ev.role === 'TA' ? 13 : 15);
     const sessionNum = ev.weekNumber ? `Buổi ${ev.weekNumber}/${maxW}` : '';
     const jobLabel = ev.jobType === 'trial' ? '🎯 Trial' : ev.jobType === 'makeup' ? '🔄 Dạy bù' : (ev.role === 'TA' ? '🧑‍🏫 TA' : '👨‍🏫 LEC');
     const branchText = ev.branch ? escapeTelegramHTML(ev.branch) : 'MindX';
@@ -2861,7 +2969,7 @@ function buildUpcomingDaysTelegramText(days = 7) {
         events.forEach(ev => {
             if (ev.category === 'teaching') {
                 const courseName = ev.courseTitle || ev.title;
-                const maxW = ev.totalWeeks || (ev.role === 'TA' ? 13 : 14);
+                const maxW = ev.totalWeeks || (ev.role === 'TA' ? 13 : 15);
                 const sessionTag = ev.weekNumber ? ` (Buổi ${ev.weekNumber}/${maxW})` : '';
                 const branch = ev.branch ? ` • 🏢 ${escapeTelegramHTML(ev.branch)}` : '';
                 msg += `  📚 ${ev.startTime}-${ev.endTime}: <b>${escapeTelegramHTML(courseName)}</b>${sessionTag}${branch}\n`;
