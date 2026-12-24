@@ -2050,25 +2050,194 @@ function renderModalEventsList(dateStr) {
         }
         else if (ev.category === 'personal') typeBadge = '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Cá Nhân</span>';
 
+        const canDelete = (ev.category === 'personal' || ev.category === 'teaching');
+        const canEdit = (ev.category === 'personal' || ev.category === 'teaching');
+        const branchOptions = [
+            'MindX Hải Thượng Lãn Ông (39HTLO)',
+            'MindX Phú Mỹ Hưng (490PTB)',
+            'MindX Đường 3 Tháng 2 (6183/2)',
+            'MindX Him Lam (165-167NTT)',
+            'MindX Phạm Ngũ Lão (343PNL)',
+            'MindX Online'
+        ];
+
+        item.className = 'p-3.5 rounded-2xl border border-slate-200 bg-white text-xs space-y-2';
         item.innerHTML = `
-            <div>
-                <div class="flex items-center gap-2">
-                    <span class="font-bold text-slate-800 text-sm">${ev.title}</span>
-                    ${typeBadge}
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-slate-800 text-sm">${ev.title}</span>
+                        ${typeBadge}
+                    </div>
+                    <div class="text-slate-600 font-mono mt-1">⏰ Khung giờ: <b>${ev.startTime} - ${ev.endTime}</b></div>
+                    ${ev.branch ? `<div class="text-xs text-slate-500">🏢 Chi nhánh: <b>${ev.branch}</b> • Sĩ số: <b>${ev.studentCount || 1} HS</b></div>` : ''}
+                    ${ev.location && ev.category === 'personal' ? `<div class="text-xs text-slate-500">📍 ${ev.location}</div>` : ''}
+                    ${ev.note ? `<div class="text-[11px] text-slate-500 italic">📝 ${ev.note}</div>` : ''}
+                    ${moneyTag ? `<div class="mt-1.5 text-xs text-slate-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-100">💰 Lương: ${moneyTag}</div>` : ''}
                 </div>
-                <div class="text-slate-600 font-mono mt-1">⏰ Khung giờ: <b>${ev.startTime} - ${ev.endTime}</b></div>
-                ${ev.branch ? `<div class="text-xs text-slate-500">🏢 Chi nhánh: <b>${ev.branch}</b> • Sĩ số: <b>${ev.studentCount || 1} HS</b></div>` : ''}
-                ${moneyTag ? `<div class="mt-1.5 text-xs text-slate-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-100">💰 Lương: ${moneyTag}</div>` : ''}
+                ${(canEdit || canDelete) ? `
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        ${canEdit ? `
+                            <button type="button" onclick="toggleEditModalEvent('${ev.id}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-bold transition-colors border border-sky-200">
+                                ✏️ Sửa
+                            </button>
+                        ` : ''}
+                        ${canDelete ? `
+                            <button type="button" onclick="${ev.category === 'personal' ? `deletePersonalEvent('${ev.id}')` : `deleteSingleSession('${ev.id}')`}; renderModalEventsList('${dateStr}');" class="px-2.5 py-1.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition-colors border border-red-200">
+                                Xóa
+                            </button>
+                        ` : ''}
+                    </div>
+                ` : ''}
             </div>
-            ${(ev.category === 'personal' || (ev.category === 'teaching' && ev.isSingleSession)) ? `
-                <button onclick="${ev.category === 'personal' ? `deletePersonalEvent('${ev.id}')` : `deleteSingleSession('${ev.id}')`}; renderModalEventsList('${dateStr}');" class="px-2.5 py-1.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition-colors">
-                    Xóa
-                </button>
+            ${canEdit ? `
+                <div id="edit-panel-${ev.id}" class="hidden pt-3 mt-2 border-t border-slate-100 space-y-2.5 bg-slate-50/70 p-3 rounded-xl">
+                    <div class="text-[11px] font-bold text-sky-800 uppercase tracking-wider">Chỉnh sửa thông tin</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Tiêu đề</label>
+                            <input type="text" id="edit-title-${ev.id}" value="${(ev.title || '').replace(/"/g, '&quot;')}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-sky-500">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Giờ bắt đầu (24h)</label>
+                            <input type="time" id="edit-start-${ev.id}" value="${ev.startTime}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white outline-none focus:ring-2 focus:ring-sky-500">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Giờ kết thúc (24h)</label>
+                            <input type="time" id="edit-end-${ev.id}" value="${ev.endTime}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white outline-none focus:ring-2 focus:ring-sky-500">
+                        </div>
+                        ${ev.category === 'teaching' ? `
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Chi nhánh</label>
+                                <select id="edit-branch-${ev.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                                    ${branchOptions.map(b => `<option value="${b}" ${ev.branch === b ? 'selected' : ''}>${b}</option>`).join('')}
+                                    ${ev.branch && !branchOptions.includes(ev.branch) ? `<option value="${ev.branch}" selected>${ev.branch}</option>` : ''}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Sĩ số (HS)</label>
+                                <input type="number" id="edit-students-${ev.id}" value="${ev.studentCount || 1}" min="1" max="50" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white outline-none">
+                            </div>
+                            ${ev.jobType !== 'trial' ? `
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Vai trò</label>
+                                    <select id="edit-role-${ev.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                                        <option value="LEC" ${ev.role !== 'TA' ? 'selected' : ''}>Giảng viên (LEC)</option>
+                                        <option value="TA" ${ev.role === 'TA' ? 'selected' : ''}>Trợ giảng (TA)</option>
+                                    </select>
+                                </div>
+                            ` : `
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Hình thức Trial</label>
+                                    <select id="edit-trial-type-${ev.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                                        <option value="offline_normal" ${ev.trialType === 'offline_normal' ? 'selected' : ''}>Offline (80k + 30k/HS)</option>
+                                        <option value="offline_cancel_arrived_50k" ${ev.trialType === 'offline_cancel_arrived_50k' ? 'selected' : ''}>Offline hủy trực 30p (50k)</option>
+                                        <option value="offline_cancel_full_80k" ${ev.trialType === 'offline_cancel_full_80k' ? 'selected' : ''}>Offline hủy trực 3h (80k)</option>
+                                        <option value="offline_cancel_none" ${ev.trialType === 'offline_cancel_none' ? 'selected' : ''}>Offline hủy chưa đến (0đ)</option>
+                                        <option value="online_1hs_40k" ${ev.trialType === 'online_1hs_40k' ? 'selected' : ''}>Online 1 HS (40k)</option>
+                                        <option value="online_2hs_60k" ${ev.trialType === 'online_2hs_60k' ? 'selected' : ''}>Online 2 HS (60k)</option>
+                                        <option value="online_3hs_80k" ${ev.trialType === 'online_3hs_80k' ? 'selected' : ''}>Online 3 HS (80k)</option>
+                                        <option value="online_cancel_40k" ${ev.trialType === 'online_cancel_40k' ? 'selected' : ''}>Online hủy sát giờ (40k)</option>
+                                    </select>
+                                </div>
+                            `}
+                        ` : `
+                            <div class="sm:col-span-2">
+                                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Địa điểm</label>
+                                <input type="text" id="edit-location-${ev.id}" value="${(ev.location || '').replace(/"/g, '&quot;')}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                            </div>
+                        `}
+                        <div class="${ev.category === 'teaching' ? '' : 'sm:col-span-2'}">
+                            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Ghi chú</label>
+                            <input type="text" id="edit-note-${ev.id}" value="${(ev.note || '').replace(/"/g, '&quot;')}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        <button type="button" onclick="toggleEditModalEvent('${ev.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-600 font-semibold text-xs hover:bg-slate-100">Hủy</button>
+                        <button type="button" onclick="saveEditedModalEvent('${ev.id}', '${ev.category}', '${dateStr}')" class="px-3.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs shadow-sm">💾 Lưu thay đổi</button>
+                    </div>
+                </div>
             ` : ''}
         `;
         listEl.appendChild(item);
     });
 }
+
+function toggleEditModalEvent(eventId) {
+    const panel = document.getElementById(`edit-panel-${eventId}`);
+    if (panel) panel.classList.toggle('hidden');
+}
+
+function saveEditedModalEvent(eventId, category, dateStr) {
+    const title = document.getElementById(`edit-title-${eventId}`)?.value.trim();
+    const startTime = document.getElementById(`edit-start-${eventId}`)?.value;
+    const endTime = document.getElementById(`edit-end-${eventId}`)?.value;
+    const note = document.getElementById(`edit-note-${eventId}`)?.value.trim() || '';
+
+    if (!title || !startTime || !endTime) {
+        alert('Vui lòng nhập đầy đủ tiêu đề và khung giờ!');
+        return;
+    }
+    if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
+        alert('Giờ kết thúc phải sau giờ bắt đầu!');
+        return;
+    }
+
+    const candidate = { id: eventId, date: dateStr, startTime, endTime, title };
+    const conflicts = validateEventConflicts(candidate, getAllRawEventsForDate(dateStr), eventId);
+    if (conflicts.length > 0) {
+        alert(`Xung đột quy tắc 30 phút với: ${conflicts[0].conflictingWith.title} (${conflicts[0].conflictingWith.startTime} - ${conflicts[0].conflictingWith.endTime})`);
+        return;
+    }
+
+    if (category === 'personal') {
+        const idx = state.personalEvents.findIndex(e => e.id === eventId);
+        if (idx === -1) return;
+        const location = document.getElementById(`edit-location-${eventId}`)?.value.trim() || '';
+        state.personalEvents[idx] = {
+            ...state.personalEvents[idx],
+            title,
+            startTime,
+            endTime,
+            location,
+            note
+        };
+    } else if (category === 'teaching') {
+        const idx = state.sessions.findIndex(s => s.id === eventId);
+        if (idx === -1) return;
+        const branch = document.getElementById(`edit-branch-${eventId}`)?.value || state.sessions[idx].branch;
+        const studentCount = Math.max(1, Number(document.getElementById(`edit-students-${eventId}`)?.value) || 1);
+        const roleEl = document.getElementById(`edit-role-${eventId}`);
+        const trialTypeEl = document.getElementById(`edit-trial-type-${eventId}`);
+
+        const updated = {
+            ...state.sessions[idx],
+            title,
+            courseTitle: state.sessions[idx].isSingleSession ? title : state.sessions[idx].courseTitle,
+            startTime,
+            endTime,
+            branch,
+            location: branch,
+            studentCount,
+            trialStudents: studentCount,
+            role: roleEl ? roleEl.value : state.sessions[idx].role,
+            trialType: trialTypeEl ? trialTypeEl.value : state.sessions[idx].trialType,
+            note,
+            status: 'safe',
+            statusMessage: 'Lịch học an toàn'
+        };
+        updated.salaryInfo = calculateSessionSalary(updated, state.salarySettings.hourlyRate);
+        state.sessions[idx] = updated;
+    }
+
+    saveStorage();
+    renderCurrentView();
+    renderModalEventsList(dateStr);
+    showToast('Đã cập nhật thông tin sự kiện!', 'success');
+}
+
+window.toggleEditModalEvent = toggleEditModalEvent;
+window.saveEditedModalEvent = saveEditedModalEvent;
 
 function setupPersonalEventValidation() {
     const dateInput = document.getElementById('personal-event-date');
