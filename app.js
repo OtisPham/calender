@@ -264,20 +264,21 @@ function calculateSessionSalary(session, hourlyRate) {
         };
     }
 
-    // LỚP HỌC CHÍNH THỨC
+    // LỚP HỌC CHÍNH THỨC HOẶC DẠY THAY (1 BUỔI ĐƠN)
+    const prefix = jobType === 'single' ? 'Dạy thay (1 buổi) - ' : '';
     if (role === 'TA') {
         ratePercent = 75;
-        noteDesc = `Trợ giảng TA (75% lương theo giờ)`;
+        noteDesc = `${prefix}Trợ giảng TA (75% lương theo giờ)`;
     } else {
         if (classModel === 'model_1x' || studentCount === 1) {
             ratePercent = 100;
-            noteDesc = `Giảng viên LEC - Lớp kèm 1-1, 1-2, 1-3 (100% lương)`;
+            noteDesc = `${prefix}Giảng viên LEC - Lớp kèm 1-1, 1-2, 1-3 (100% lương)`;
         } else if (studentCount <= 3 || classModel === 'standard_le3') {
             ratePercent = 75;
-            noteDesc = `Giảng viên LEC - Sĩ số ${studentCount} HS ≤ 3 (thiếu sĩ số: 75%)`;
+            noteDesc = `${prefix}Giảng viên LEC - Sĩ số ${studentCount} HS ≤ 3 (thiếu sĩ số: 75%)`;
         } else {
             ratePercent = 100;
-            noteDesc = `Giảng viên LEC - Sĩ số ${studentCount} HS > 3 (100% lương)`;
+            noteDesc = `${prefix}Giảng viên LEC - Sĩ số ${studentCount} HS > 3 (100% lương)`;
         }
     }
 
@@ -550,20 +551,23 @@ function previewTeachingSchedule(courseData) {
         startWeek
     } = courseData;
 
+    const isSingleOnly = (jobType === 'single');
     const startObj = parseDateISO(startDate);
-    const targetDay = Number(dayOfWeek);
-    const totalWeeks = courseData.weeksCount ? Number(courseData.weeksCount) : (role === 'TA' ? 13 : 14);
-    const firstWeekNum = Math.min(totalWeeks, Math.max(1, Number(startWeek) || 1));
+    const targetDay = isSingleOnly ? startObj.getDay() : Number(dayOfWeek);
+    const totalWeeks = isSingleOnly ? 1 : (courseData.weeksCount ? Number(courseData.weeksCount) : (role === 'TA' ? 13 : 14));
+    const firstWeekNum = isSingleOnly ? 1 : Math.min(totalWeeks, Math.max(1, Number(startWeek) || 1));
 
     let currentDayOfWeek = startObj.getDay();
     let diffDays = targetDay - currentDayOfWeek;
     if (diffDays < 0) {
         diffDays += 7;
     }
-    const firstSessionDate = new Date(startObj.getFullYear(), startObj.getMonth(), startObj.getDate() + diffDays);
+    const firstSessionDate = isSingleOnly
+        ? new Date(startObj.getFullYear(), startObj.getMonth(), startObj.getDate())
+        : new Date(startObj.getFullYear(), startObj.getMonth(), startObj.getDate() + diffDays);
 
     const generatedSessions = [];
-    const courseId = 'course-' + Date.now();
+    const courseId = isSingleOnly ? null : ('course-' + Date.now());
 
     for (let week = firstWeekNum; week <= totalWeeks; week++) {
         const offsetWeeks = week - firstWeekNum;
@@ -591,14 +595,15 @@ function previewTeachingSchedule(courseData) {
         }
 
         const sessionCandidate = {
-            id: `${courseId}-w${week}`,
+            id: isSingleOnly ? `single-${Date.now()}` : `${courseId}-w${week}`,
             courseId,
+            isSingleSession: isSingleOnly,
             courseTitle: title,
             branch: branch || 'MindX',
             studentCount: Number(studentCount) || 1,
-            weekNumber: week,
-            totalWeeks: totalWeeks,
-            title: `${title} (Tuần ${week}/${totalWeeks})`,
+            weekNumber: isSingleOnly ? null : week,
+            totalWeeks: isSingleOnly ? null : totalWeeks,
+            title: isSingleOnly ? `${title} (Dạy thay - 1 buổi)` : `${title} (Tuần ${week}/${totalWeeks})`,
             date: dateStr,
             startTime,
             endTime,
@@ -665,7 +670,8 @@ function previewTeachingSchedule(courseData) {
     }
 
     return {
-        course: {
+        isSingleOnly,
+        course: isSingleOnly ? null : {
             id: courseId,
             title,
             branch: branch || 'MindX',
@@ -796,14 +802,19 @@ function updateLiveSalaryEstimate() {
     };
 
     const roleVal = roleInput ? roleInput.value : 'LEC';
-    const totalWeeks = roleVal === 'TA' ? 13 : 14;
+    const jobVal = jobTypeInput ? jobTypeInput.value : 'regular';
+    const isSingleOnly = (jobVal === 'single');
+    const totalWeeks = isSingleOnly ? 1 : (roleVal === 'TA' ? 13 : 14);
     const startWeekInput = document.getElementById('teach-start-week');
-    const startWeek = startWeekInput ? Math.min(totalWeeks, Math.max(1, Number(startWeekInput.value) || 1)) : 1;
-    const sessionsCount = totalWeeks - startWeek + 1;
+    const startWeek = isSingleOnly ? 1 : (startWeekInput ? Math.min(totalWeeks, Math.max(1, Number(startWeekInput.value) || 1)) : 1);
+    const sessionsCount = isSingleOnly ? 1 : (totalWeeks - startWeek + 1);
 
     const badgeWeeksRule = document.getElementById('badge-weeks-rule');
     if (badgeWeeksRule) {
-        if (roleVal === 'TA') {
+        if (isSingleOnly) {
+            badgeWeeksRule.innerHTML = `⚡ <b>1 buổi đơn (Dạy thay)</b> • Không lặp lại`;
+            badgeWeeksRule.className = 'text-[11px] font-medium text-amber-800 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200 mt-1';
+        } else if (roleVal === 'TA') {
             badgeWeeksRule.innerHTML = `🧑‍🏫 TA: Tự động đến <b>Tuần 13</b> (bỏ Tuần 14) • Còn <b>${sessionsCount} buổi</b>`;
             badgeWeeksRule.className = 'text-[11px] font-medium text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200 mt-1';
         } else {
@@ -814,6 +825,9 @@ function updateLiveSalaryEstimate() {
 
     const cal = calculateSessionSalary(dummySession, state.salarySettings.hourlyRate);
     const totalCourseSalary = cal.salary * sessionsCount;
+    const summaryLabel = isSingleOnly
+        ? `Tổng 1 buổi đơn (Dạy thay)`
+        : `Dự toán ${sessionsCount} buổi (Tuần ${startWeek}→${totalWeeks})`;
 
     estimateEl.innerHTML = `
         <div class="flex items-center justify-between text-xs flex-wrap gap-1">
@@ -822,7 +836,7 @@ function updateLiveSalaryEstimate() {
         </div>
         <div class="flex items-baseline justify-between mt-1 pt-1 border-t border-emerald-200/60 flex-wrap gap-2">
             <span class="font-bold text-slate-700 text-xs">Thu nhập 1 buổi: <b class="text-emerald-800 font-mono text-sm">${formatCurrency(cal.salary)}</b></span>
-            <span class="font-extrabold text-emerald-900 text-xs">Dự toán ${sessionsCount} buổi (Tuần ${startWeek}→${totalWeeks}): <b class="font-mono text-base text-emerald-800">${formatCurrency(totalCourseSalary)}</b></span>
+            <span class="font-extrabold text-emerald-900 text-xs">${summaryLabel}: <b class="font-mono text-base text-emerald-800">${formatCurrency(totalCourseSalary)}</b></span>
         </div>
     `;
 }
@@ -1356,9 +1370,10 @@ function renderMonthlySalaryView() {
                                             <div class="flex items-center gap-1.5">
                                                 <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${
                                                     s.jobType === 'trial' ? 'bg-amber-100 text-amber-800' :
+                                                    s.jobType === 'single' ? 'bg-indigo-100 text-indigo-800' :
                                                     s.role === 'TA' ? 'bg-slate-100 text-slate-700' : 'bg-emerald-100 text-emerald-800'
                                                 }">
-                                                    ${s.jobType === 'trial' ? '🎯 Trial' : s.jobType === 'makeup' ? '🔄 Make up' : (s.role === 'TA' ? '🧑‍🏫 TA' : '👨‍🏫 LEC')}
+                                                    ${s.jobType === 'trial' ? '🎯 Trial' : s.jobType === 'single' ? '🔄 Dạy thay' : s.jobType === 'makeup' ? '🔄 Make up' : (s.role === 'TA' ? '🧑‍🏫 TA' : '👨‍🏫 LEC')}
                                                 </span>
                                                 <span class="text-slate-600 font-medium">${s.studentCount || 1} HS</span>
                                             </div>
@@ -1433,7 +1448,7 @@ function renderTeachingCoursesList() {
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="font-bold text-slate-800">${s.title}</span>
-                            <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-900 font-bold text-[11px]">🎯 Buổi Trial Lẻ</span>
+                            <span class="px-2 py-0.5 rounded-full ${s.jobType === 'trial' ? 'bg-orange-100 text-orange-900' : 'bg-indigo-100 text-indigo-900'} font-bold text-[11px]">${s.jobType === 'trial' ? '🎯 Buổi Trial Lẻ' : `🔄 Dạy Thay (${s.role || 'LEC'})`}</span>
                             <span class="font-bold text-emerald-800 font-mono">💰 ${formatCurrency(cal.salary)}</span>
                         </div>
                         <div class="text-slate-500 mt-1 flex flex-wrap gap-3">
@@ -1454,7 +1469,7 @@ function renderTeachingCoursesList() {
             <div class="flex items-center justify-between pb-2 border-b border-amber-200/70">
                 <div class="flex items-center gap-2">
                     <span class="text-lg">🎯</span>
-                    <h4 class="font-extrabold text-amber-950 text-sm">Các Buổi Trial Lẻ Đã Lưu (${singleSessions.length} buổi)</h4>
+                    <h4 class="font-extrabold text-amber-950 text-sm">Các Buổi Lẻ Đã Lưu (Trial & Dạy Thay: ${singleSessions.length} buổi)</h4>
                 </div>
                 <span class="font-extrabold font-mono text-emerald-800 text-sm">Tổng: ${formatCurrency(totalTrialSum)}</span>
             </div>
@@ -2007,7 +2022,7 @@ function handleGenerateTeachingSchedule(e) {
             <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 flex items-center gap-3">
                 <span class="text-2xl">🎉</span>
                 <div>
-                    <div class="font-bold text-sm text-emerald-800">TẤT CẢ 14 TUẦN ĐỀU AN TOÀN!</div>
+                    <div class="font-bold text-sm text-emerald-800">${result.isSingleOnly ? 'BUỔI DẠY THAY (1 BUỔI ĐƠN) AN TOÀN!' : `TẤT CẢ ${result.sessions.length} BUỔI HỌC ĐỀU AN TOÀN!`}</div>
                     <p class="text-xs text-emerald-700">Khung giờ dạy đã chọn hoàn toàn hợp lệ và cách các sự kiện tối thiểu 30 phút.</p>
                 </div>
             </div>
@@ -2042,14 +2057,22 @@ function confirmSaveTeachingCourse() {
     if (!pendingCourseData) return;
 
     const savedCourseData = pendingCourseData;
-    state.courses.push(savedCourseData.course);
+    if (!savedCourseData.isSingleOnly && savedCourseData.course) {
+        state.courses.push(savedCourseData.course);
+    }
     state.sessions.push(...savedCourseData.sessions);
     saveStorage();
 
     closeTeachPreviewModal();
     renderCurrentView();
 
-    showToast(`Đã lưu thành công 14 tuần lịch dạy cho "${savedCourseData.course.title}"!`, 'success');
+    const itemTitle = savedCourseData.isSingleOnly
+        ? savedCourseData.sessions[0]?.courseTitle
+        : savedCourseData.course?.title;
+    const countLabel = savedCourseData.isSingleOnly
+        ? '1 buổi đơn (Dạy thay)'
+        : `${savedCourseData.sessions.length} buổi`;
+    showToast(`Đã lưu thành công ${countLabel} cho "${itemTitle}"!`, 'success');
     notifyTelegramOnNewCourse(savedCourseData);
     pendingCourseData = null;
 
@@ -2068,6 +2091,8 @@ function setupTeachingFormDynamicFields() {
     const jobTypeSelect = document.getElementById('teach-job-type');
     const roleWrapper = document.getElementById('wrapper-teach-role');
     const trialTypeWrapper = document.getElementById('wrapper-teach-trial-type');
+    const dayOfWeekWrapper = document.getElementById('wrapper-teach-day-of-week');
+    const startWeekWrapper = document.getElementById('wrapper-teach-start-week');
     const studentCountInput = document.getElementById('teach-student-count');
 
     function updateFields() {
@@ -2078,6 +2103,14 @@ function setupTeachingFormDynamicFields() {
         } else {
             if (roleWrapper) roleWrapper.classList.remove('hidden');
             if (trialTypeWrapper) trialTypeWrapper.classList.add('hidden');
+        }
+
+        if (val === 'single') {
+            if (dayOfWeekWrapper) dayOfWeekWrapper.classList.add('hidden');
+            if (startWeekWrapper) startWeekWrapper.classList.add('hidden');
+        } else {
+            if (dayOfWeekWrapper) dayOfWeekWrapper.classList.remove('hidden');
+            if (startWeekWrapper) startWeekWrapper.classList.remove('hidden');
         }
         if (studentCountInput) updateStudentCountBadge(Number(studentCountInput.value));
         updateLiveSalaryEstimate();
@@ -2743,16 +2776,29 @@ async function notifyTelegramOnNewCourse(courseData) {
     if (!state.telegramSettings.autoOnCreate) return;
     if (!state.telegramSettings.botToken || !state.telegramSettings.chatId) return;
 
-    const c = courseData.course;
     const totalSalary = courseData.sessions.reduce((sum, s) => sum + (s.salaryInfo ? s.salaryInfo.salary : 0), 0);
     const dangerCount = courseData.sessions.filter(s => s.status === 'danger').length;
 
-    let msg = `📚 <b>ĐÃ THÊM LỚP HỌC MỚI (14 TUẦN)</b>\n`;
+    if (courseData.isSingleOnly) {
+        const s = courseData.sessions[0];
+        let msg = `🔄 <b>ĐÃ THÊM BUỔI DẠY THAY (1 BUỔI ĐƠN)</b>\n`;
+        msg += `• Lớp: <b>${escapeTelegramHTML(s.courseTitle || s.title)}</b>\n`;
+        msg += `• Ngày: ${DAY_NAMES[parseDateISO(s.date).getDay()]}, ${formatDateVN(s.date)} (${s.startTime} - ${s.endTime})\n`;
+        msg += `• Chi nhánh: 🏢 ${escapeTelegramHTML(s.branch)}\n`;
+        msg += `• Vai trò: ${s.role === 'TA' ? 'Trợ giảng TA' : 'Giảng viên LEC'} (${s.studentCount} HS)\n`;
+        msg += `• Cộng vào lương tháng: 💰 <b>${formatCurrency(totalSalary)}</b>`;
+        if (dangerCount > 0) msg += `\n⚠️ <b>Lưu ý:</b> Buổi này có xung đột lịch 30 phút!`;
+        await sendTelegramMessage(msg);
+        return;
+    }
+
+    const c = courseData.course;
+    let msg = `📚 <b>ĐÃ THÊM LỚP HỌC MỚI (${courseData.sessions.length} BUỔI)</b>\n`;
     msg += `• Lớp: <b>${escapeTelegramHTML(c.title)}</b>\n`;
     msg += `• Chi nhánh: 🏢 ${escapeTelegramHTML(c.branch)}\n`;
     msg += `• Lịch: ${DAY_NAMES[c.dayOfWeek]} hàng tuần (${c.startTime} - ${c.endTime})\n`;
-    msg += `• Khai giảng: ${formatDateVN(c.startDate)} • Sĩ số: ${c.studentCount} HS\n`;
-    msg += `• Dự toán 14 tuần: 💰 <b>${formatCurrency(totalSalary)}</b>\n`;
+    msg += `• Bắt đầu: ${formatDateVN(c.startDate)} (Tuần ${c.startWeek || 1}→${c.weeksCount || 14}) • Sĩ số: ${c.studentCount} HS\n`;
+    msg += `• Dự toán khóa: 💰 <b>${formatCurrency(totalSalary)}</b>\n`;
     if (dangerCount > 0) {
         msg += `⚠️ <b>Lưu ý:</b> Có ${dangerCount} buổi xung đột (quy tắc 30p hoặc giờ Sám hối)!`;
     }

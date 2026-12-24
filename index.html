@@ -377,7 +377,8 @@
                             Loại Công Việc / Lớp Học <span class="text-red-500">*</span>
                         </label>
                         <select id="teach-job-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
-                            <option value="regular">Lớp học chính thức</option>
+                            <option value="regular">Lớp học chính thức (13–14 tuần)</option>
+                            <option value="single">Dạy thay / 1 buổi đơn (Chỉ tính 1 buổi)</option>
                             <option value="makeup">Dạy bù (Make up)</option>
                             <option value="trial">Ca trải nghiệm (Trial)</option>
                         </select>
@@ -435,7 +436,7 @@
                     </div>
 
                     <!-- Thứ dạy trong tuần -->
-                    <div>
+                    <div id="wrapper-teach-day-of-week">
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                             Thứ Dạy Trong Tuần <span class="text-red-500">*</span>
                         </label>
@@ -451,7 +452,7 @@
                     </div>
 
                     <!-- Bắt đầu từ tuần thứ mấy (hỗ trợ dạy giữa khóa như PTI16 từ tuần 2) -->
-                    <div>
+                    <div id="wrapper-teach-start-week">
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                             Bắt Đầu Từ Tuần Thứ <span class="text-red-500">*</span>
                         </label>
@@ -984,7 +985,7 @@
     <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-2xl text-sm font-semibold transition-all duration-300 z-50 transform translate-y-10 opacity-0 pointer-events-none"></div>
 
     <!-- SCRIPTS (Kèm versioning để luôn tải mã nguồn mới nhất) -->
-    <script src="amlich.js?v=18"></script>
-    <script src="app.js?v=18"></script>
+    <script src="amlich.js?v=19"></script>
+    <script src="app.js?v=19"></script>
 </body>
 </html>
