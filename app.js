@@ -699,14 +699,138 @@ function previewTeachingSchedule(courseData) {
 // 7. TIME PRESETS & DURATION PILLS LOGIC (DESIGN TASTE FRONTEND)
 // =========================================================================
 
-function syncTeachTimeSliderUI(startStr, endStr) {
+const WHEEL_ITEM_HEIGHT = 36;
+const WHEEL_MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+let isProgrammaticWheelScroll = false;
+
+function buildWheelColumn(colEl, values, onChangeIdx) {
+    if (!colEl) return;
+    colEl.innerHTML = '';
+
+    const topSpacer = document.createElement('div');
+    topSpacer.className = 'ios-wheel-spacer';
+    colEl.appendChild(topSpacer);
+
+    values.forEach((val, idx) => {
+        const item = document.createElement('div');
+        item.className = 'ios-wheel-item text-sm text-slate-400 font-medium';
+        item.dataset.index = idx;
+        item.dataset.val = val;
+        item.textContent = String(val).padStart(2, '0');
+        item.addEventListener('click', () => {
+            colEl.scrollTo({ top: idx * WHEEL_ITEM_HEIGHT, behavior: 'smooth' });
+        });
+        colEl.appendChild(item);
+    });
+
+    const botSpacer = document.createElement('div');
+    botSpacer.className = 'ios-wheel-spacer';
+    colEl.appendChild(botSpacer);
+
+    const updateActiveStyle = () => {
+        const centerIdx = Math.max(0, Math.min(values.length - 1, Math.round(colEl.scrollTop / WHEEL_ITEM_HEIGHT)));
+        colEl.querySelectorAll('.ios-wheel-item').forEach(el => {
+            const idx = Number(el.dataset.index);
+            if (idx === centerIdx) {
+                el.className = 'ios-wheel-item text-xl font-extrabold text-emerald-800 scale-105';
+            } else if (Math.abs(idx - centerIdx) === 1) {
+                el.className = 'ios-wheel-item text-sm font-semibold text-slate-500';
+            } else {
+                el.className = 'ios-wheel-item text-xs font-medium text-slate-300';
+            }
+        });
+        return centerIdx;
+    };
+
+    let scrollTimer = null;
+    colEl.addEventListener('scroll', () => {
+        const idx = updateActiveStyle();
+        if (isProgrammaticWheelScroll) return;
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+            onChangeIdx(idx);
+        }, 70);
+    }, { passive: true });
+
+    // Hỗ trợ kéo chuột dọc như trên màn hình cảm ứng iPhone
+    let isDragging = false;
+    let startY = 0;
+    let startTop = 0;
+    colEl.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        startY = e.clientY;
+        startTop = colEl.scrollTop;
+        colEl.style.scrollSnapType = 'none';
+    });
+    window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dy = e.clientY - startY;
+        colEl.scrollTop = startTop - dy;
+    });
+    window.addEventListener('mouseup', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        colEl.style.scrollSnapType = 'y mandatory';
+        const idx = Math.max(0, Math.min(values.length - 1, Math.round(colEl.scrollTop / WHEEL_ITEM_HEIGHT)));
+        colEl.scrollTo({ top: idx * WHEEL_ITEM_HEIGHT, behavior: 'smooth' });
+    });
+}
+
+function initAppleTimeWheels() {
+    const hours = Array.from({ length: 24 }, (_, i) => i);
+    const readFromWheels = () => {
+        const shEl = document.getElementById('wheel-start-hour');
+        const smEl = document.getElementById('wheel-start-min');
+        const ehEl = document.getElementById('wheel-end-hour');
+        const emEl = document.getElementById('wheel-end-min');
+        if (!shEl || !smEl || !ehEl || !emEl) return;
+
+        const sh = Math.max(0, Math.min(23, Math.round(shEl.scrollTop / WHEEL_ITEM_HEIGHT)));
+        const smIdx = Math.max(0, Math.min(WHEEL_MINUTES.length - 1, Math.round(smEl.scrollTop / WHEEL_ITEM_HEIGHT)));
+        const eh = Math.max(0, Math.min(23, Math.round(ehEl.scrollTop / WHEEL_ITEM_HEIGHT)));
+        const emIdx = Math.max(0, Math.min(WHEEL_MINUTES.length - 1, Math.round(emEl.scrollTop / WHEEL_ITEM_HEIGHT)));
+
+        let sMin = sh * 60 + WHEEL_MINUTES[smIdx];
+        let eMin = eh * 60 + WHEEL_MINUTES[emIdx];
+        if (eMin <= sMin) {
+            eMin = Math.min(23 * 60 + 55, sMin + 30);
+            if (eMin <= sMin) sMin = Math.max(0, eMin - 30);
+        }
+        syncTeachTimeSliderUI(minutesToTime(sMin), minutesToTime(eMin), false);
+    };
+
+    buildWheelColumn(document.getElementById('wheel-start-hour'), hours, readFromWheels);
+    buildWheelColumn(document.getElementById('wheel-start-min'), WHEEL_MINUTES, readFromWheels);
+    buildWheelColumn(document.getElementById('wheel-end-hour'), hours, readFromWheels);
+    buildWheelColumn(document.getElementById('wheel-end-min'), WHEEL_MINUTES, readFromWheels);
+}
+
+function setWheelPosition(colEl, index, smooth = true) {
+    if (!colEl) return;
+    const top = Math.max(0, index) * WHEEL_ITEM_HEIGHT;
+    if (smooth) {
+        colEl.scrollTo({ top, behavior: 'smooth' });
+    } else {
+        colEl.scrollTop = top;
+    }
+    colEl.querySelectorAll('.ios-wheel-item').forEach(el => {
+        const idx = Number(el.dataset.index);
+        if (idx === index) {
+            el.className = 'ios-wheel-item text-xl font-extrabold text-emerald-800 scale-105';
+        } else if (Math.abs(idx - index) === 1) {
+            el.className = 'ios-wheel-item text-sm font-semibold text-slate-500';
+        } else {
+            el.className = 'ios-wheel-item text-xs font-medium text-slate-300';
+        }
+    });
+}
+
+function syncTeachTimeSliderUI(startStr, endStr, scrollWheels = true) {
     const sMin = timeToMinutes(startStr);
     const eMin = timeToMinutes(endStr);
 
     const sInput = document.getElementById('teach-start-time');
     const eInput = document.getElementById('teach-end-time');
-    const sSlider = document.getElementById('slider-teach-start');
-    const eSlider = document.getElementById('slider-teach-end');
     const sDisp = document.getElementById('display-teach-start');
     const eDisp = document.getElementById('display-teach-end');
     const fill = document.getElementById('teach-time-range-fill');
@@ -714,10 +838,21 @@ function syncTeachTimeSliderUI(startStr, endStr) {
 
     if (sInput) sInput.value = startStr;
     if (eInput) eInput.value = endStr;
-    if (sSlider) sSlider.value = sMin;
-    if (eSlider) eSlider.value = eMin;
     if (sDisp) sDisp.textContent = startStr;
     if (eDisp) eDisp.textContent = endStr;
+
+    if (scrollWheels) {
+        isProgrammaticWheelScroll = true;
+        const [sh, sm] = startStr.split(':').map(Number);
+        const [eh, em] = endStr.split(':').map(Number);
+        const smIdx = Math.round(sm / 5) % 12;
+        const emIdx = Math.round(em / 5) % 12;
+        setWheelPosition(document.getElementById('wheel-start-hour'), sh, true);
+        setWheelPosition(document.getElementById('wheel-start-min'), smIdx, true);
+        setWheelPosition(document.getElementById('wheel-end-hour'), eh, true);
+        setWheelPosition(document.getElementById('wheel-end-min'), emIdx, true);
+        setTimeout(() => { isProgrammaticWheelScroll = false; }, 350);
+    }
 
     if (fill) {
         const leftPct = (sMin / 1440) * 100;
@@ -732,37 +867,6 @@ function syncTeachTimeSliderUI(startStr, endStr) {
     highlightActiveTimePreset(startStr, endStr);
     updateLiveSalaryEstimate();
 }
-
-function onTimeSliderInput(which, rawVal) {
-    let sMin = which === 'start' ? Number(rawVal) : timeToMinutes(document.getElementById('teach-start-time')?.value || '18:00');
-    let eMin = which === 'end' ? Number(rawVal) : timeToMinutes(document.getElementById('teach-end-time')?.value || '20:30');
-
-    if (which === 'start' && sMin >= eMin) {
-        eMin = Math.min(1440, sMin + 30);
-        if (eMin <= sMin) sMin = eMin - 15;
-    } else if (which === 'end' && eMin <= sMin) {
-        sMin = Math.max(0, eMin - 30);
-        if (eMin <= sMin) eMin = sMin + 15;
-    }
-    syncTeachTimeSliderUI(minutesToTime(sMin), minutesToTime(eMin));
-}
-
-function nudgeTeachTime(which, deltaMin) {
-    let sMin = timeToMinutes(document.getElementById('teach-start-time')?.value || '18:00');
-    let eMin = timeToMinutes(document.getElementById('teach-end-time')?.value || '20:30');
-
-    if (which === 'start') {
-        sMin = Math.max(0, Math.min(1425, sMin + deltaMin));
-        if (sMin >= eMin) eMin = Math.min(1440, sMin + 30);
-    } else {
-        eMin = Math.max(15, Math.min(1440, eMin + deltaMin));
-        if (eMin <= sMin) sMin = Math.max(0, eMin - 30);
-    }
-    syncTeachTimeSliderUI(minutesToTime(sMin), minutesToTime(eMin));
-}
-
-window.onTimeSliderInput = onTimeSliderInput;
-window.nudgeTeachTime = nudgeTeachTime;
 
 /**
  * Đặt nhanh khung giờ ca học chuẩn
@@ -917,6 +1021,11 @@ function setViewMode(mode) {
     });
 
     renderCurrentView();
+    if (mode === 'teach') {
+        const sVal = document.getElementById('teach-start-time')?.value || '18:00';
+        const eVal = document.getElementById('teach-end-time')?.value || '20:30';
+        setTimeout(() => syncTeachTimeSliderUI(sVal, eVal, true), 20);
+    }
 }
 
 function renderCurrentView() {
@@ -1260,6 +1369,11 @@ function renderWeekCalendar() {
 function selectSalaryMonth(year, month) {
     state.currentDate = new Date(year, month - 1, 1);
     renderCurrentView();
+    if (mode === 'teach') {
+        const sVal = document.getElementById('teach-start-time')?.value || '18:00';
+        const eVal = document.getElementById('teach-end-time')?.value || '20:30';
+        setTimeout(() => syncTeachTimeSliderUI(sVal, eVal, true), 20);
+    }
 }
 window.selectSalaryMonth = selectSalaryMonth;
 
@@ -2422,8 +2536,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (personalDateInput) personalDateInput.value = todayISO;
     if (teachDaySelect) teachDaySelect.value = new Date().getDay();
 
-    // Khởi tạo live estimate & 24h slider UI
-    syncTeachTimeSliderUI('18:00', '20:30');
+    // Khởi tạo live estimate & Apple iOS Alarm 24h scroll wheels
+    initAppleTimeWheels();
+    syncTeachTimeSliderUI('18:00', '20:30', false);
     updateTelegramHeaderIndicator();
     checkAutoDailyTelegram();
     if (state.telegramSettings.autoSyncCommands !== false) {
@@ -2526,6 +2641,11 @@ function selectAllFilters(checked = true) {
     saveStorage();
     updateFilterBadgeCount();
     renderCurrentView();
+    if (mode === 'teach') {
+        const sVal = document.getElementById('teach-start-time')?.value || '18:00';
+        const eVal = document.getElementById('teach-end-time')?.value || '20:30';
+        setTimeout(() => syncTeachTimeSliderUI(sVal, eVal, true), 20);
+    }
 }
 
 // Tự động đóng menu bộ lọc khi nhấp ra ngoài

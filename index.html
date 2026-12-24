@@ -67,42 +67,36 @@
         body {
             -webkit-tap-highlight-color: transparent;
         }
-        /* Smooth 24h Range Sliders */
-        input[type="range"].time-slider-24h {
-            -webkit-appearance: none;
-            appearance: none;
-            height: 8px;
-            border-radius: 9999px;
-            background: #e2e8f0;
-            outline: none;
-            cursor: pointer;
+        /* Apple iOS Alarm-style Scroll Wheel Picker */
+        .ios-wheel-col {
+            height: 180px;
+            overflow-y: auto;
+            scroll-snap-type: y mandatory;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            -webkit-overflow-scrolling: touch;
+            user-select: none;
+            cursor: ns-resize;
         }
-        input[type="range"].time-slider-24h::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 22px;
-            height: 22px;
-            border-radius: 9999px;
-            background: #047857;
-            border: 3px solid #ffffff;
-            box-shadow: 0 2px 8px rgba(4, 120, 87, 0.35);
-            cursor: grab;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        .ios-wheel-col::-webkit-scrollbar {
+            display: none;
         }
-        input[type="range"].time-slider-24h::-webkit-slider-thumb:hover,
-        input[type="range"].time-slider-24h::-webkit-slider-thumb:active {
-            transform: scale(1.15);
-            box-shadow: 0 3px 12px rgba(4, 120, 87, 0.5);
-            cursor: grabbing;
+        .ios-wheel-item {
+            height: 36px;
+            scroll-snap-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            transition: transform 0.12s ease, color 0.12s ease, opacity 0.12s ease;
         }
-        input[type="range"].time-slider-24h::-moz-range-thumb {
-            width: 22px;
-            height: 22px;
-            border-radius: 9999px;
-            background: #047857;
-            border: 3px solid #ffffff;
-            box-shadow: 0 2px 8px rgba(4, 120, 87, 0.35);
-            cursor: grab;
+        .ios-wheel-spacer {
+            height: 72px;
+            flex-shrink: 0;
+        }
+        .ios-wheel-fade {
+            mask-image: linear-gradient(to bottom, transparent 0%, black 28%, black 72%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 28%, black 72%, transparent 100%);
         }
     </style>
 </head>
@@ -592,32 +586,42 @@
                                     </div>
                                 </div>
 
-                                <!-- 2 Thanh trượt 24h mượt mà -->
+                                <!-- 2 Con lăn chọn giờ 24h kiểu Apple Báo Thức -->
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                                    <!-- Giờ bắt đầu -->
-                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-                                        <div class="flex items-center justify-between">
+                                    <!-- Con lăn Giờ Bắt Đầu -->
+                                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                                        <div class="flex items-center justify-between px-1">
                                             <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Giờ bắt đầu (24h)</span>
-                                            <div class="flex items-center gap-1.5">
-                                                <button type="button" onclick="nudgeTeachTime('start', -15)" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 active:scale-95 transition-all">−15p</button>
-                                                <span id="display-teach-start" class="min-w-[64px] text-center font-mono font-extrabold text-base text-emerald-800 bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200 shadow-2xs">18:00</span>
-                                                <button type="button" onclick="nudgeTeachTime('start', 15)" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 active:scale-95 transition-all">+15p</button>
+                                            <span id="display-teach-start" class="font-mono font-extrabold text-sm text-emerald-800 bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200">18:00</span>
+                                        </div>
+                                        <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-inner overflow-hidden">
+                                            <!-- Vạch highlight chính giữa kiểu iOS -->
+                                            <div class="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 h-[36px] rounded-xl bg-emerald-50/90 border border-emerald-200/80 z-0"></div>
+                                            <div class="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center ios-wheel-fade px-4">
+                                                <div id="wheel-start-hour" class="ios-wheel-col"></div>
+                                                <div class="font-mono font-extrabold text-xl text-emerald-800 px-2 pb-0.5 select-none">:</div>
+                                                <div id="wheel-start-min" class="ios-wheel-col"></div>
                                             </div>
                                         </div>
-                                        <input type="range" id="slider-teach-start" min="0" max="1425" step="15" value="1080" oninput="onTimeSliderInput('start', this.value)" class="w-full time-slider-24h">
+                                        <div class="text-[10px] text-center text-slate-400">Cuộn / kéo hoặc bấm chọn giờ & phút</div>
                                     </div>
 
-                                    <!-- Giờ kết thúc -->
-                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-                                        <div class="flex items-center justify-between">
+                                    <!-- Con lăn Giờ Kết Thúc -->
+                                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                                        <div class="flex items-center justify-between px-1">
                                             <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Giờ kết thúc (24h)</span>
-                                            <div class="flex items-center gap-1.5">
-                                                <button type="button" onclick="nudgeTeachTime('end', -15)" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 active:scale-95 transition-all">−15p</button>
-                                                <span id="display-teach-end" class="min-w-[64px] text-center font-mono font-extrabold text-base text-emerald-800 bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200 shadow-2xs">20:30</span>
-                                                <button type="button" onclick="nudgeTeachTime('end', 15)" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 active:scale-95 transition-all">+15p</button>
+                                            <span id="display-teach-end" class="font-mono font-extrabold text-sm text-emerald-800 bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200">20:30</span>
+                                        </div>
+                                        <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-inner overflow-hidden">
+                                            <!-- Vạch highlight chính giữa kiểu iOS -->
+                                            <div class="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 h-[36px] rounded-xl bg-emerald-50/90 border border-emerald-200/80 z-0"></div>
+                                            <div class="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center ios-wheel-fade px-4">
+                                                <div id="wheel-end-hour" class="ios-wheel-col"></div>
+                                                <div class="font-mono font-extrabold text-xl text-emerald-800 px-2 pb-0.5 select-none">:</div>
+                                                <div id="wheel-end-min" class="ios-wheel-col"></div>
                                             </div>
                                         </div>
-                                        <input type="range" id="slider-teach-end" min="15" max="1440" step="15" value="1230" oninput="onTimeSliderInput('end', this.value)" class="w-full time-slider-24h">
+                                        <div class="text-[10px] text-center text-slate-400">Cuộn / kéo hoặc bấm chọn giờ & phút</div>
                                     </div>
                                 </div>
                             </div>
@@ -1070,7 +1074,7 @@
     <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-2xl text-sm font-semibold transition-all duration-300 z-50 transform translate-y-10 opacity-0 pointer-events-none"></div>
 
     <!-- SCRIPTS (Kèm versioning để luôn tải mã nguồn mới nhất) -->
-    <script src="amlich.js?v=20"></script>
-    <script src="app.js?v=20"></script>
+    <script src="amlich.js?v=21"></script>
+    <script src="app.js?v=21"></script>
 </body>
 </html>
