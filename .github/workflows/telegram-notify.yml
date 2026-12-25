@@ -33,6 +33,6 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          NOTIFY_MODE: ${{ github.event.inputs.mode || 'auto' }}
+          NOTIFY_MODE: ${{ github.event.inputs.mode || (github.event.schedule == '0 12 * * *' && 'evening' || 'morning') }}
           FORCE_SEND: ${{ github.event.inputs.force_send || 'false' }}
         run: node scripts/telegram-notify.js

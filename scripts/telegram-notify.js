@@ -182,7 +182,11 @@ async function main() {
         mode = vnToday.hour >= 15 ? 'evening' : 'morning';
     }
 
-    const targetDate = mode === 'evening' ? vnTomorrow : vnToday;
+    // Nếu job tối (evening) bị GitHub Actions delay qua nửa đêm (00h-05h sáng hôm sau),
+    // thì "ngày mai" của tối hôm qua chính là vnToday hiện tại.
+    const targetDate = (mode === 'evening')
+        ? (vnToday.hour < 6 ? vnToday : vnTomorrow)
+        : vnToday;
     const heading = mode === 'evening' ? '🌙 NHẮC TRƯỚC LỊCH NGÀY MAI:' : '🌅 LỊCH HÔM NAY:';
 
     let message = formatTelegramDigest(targetDate, scheduleData, heading);
