@@ -1092,10 +1092,12 @@ function setViewMode(mode) {
         const view = document.getElementById(`view-${m}`);
         if (btn && view) {
             if (m === mode) {
-                btn.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold transition-all bg-emerald-700 text-white shadow-sm flex items-center gap-1.5 flex-shrink-0';
+                btn.className = m === 'salary'
+                    ? 'px-3.5 py-2 rounded-xl text-sm font-bold transition-all bg-[#4A7A99] text-white shadow-sm shadow-[#4A7A99]/30 flex items-center gap-1.5 flex-shrink-0'
+                    : 'px-3.5 py-2 rounded-xl text-sm font-semibold transition-all bg-[#4A7A99] text-white shadow-sm shadow-[#4A7A99]/30 flex items-center gap-1.5 flex-shrink-0';
                 view.classList.remove('hidden');
             } else {
-                btn.className = 'px-3.5 py-2 rounded-xl text-sm font-medium transition-all text-slate-600 hover:text-emerald-800 hover:bg-emerald-50/70 flex items-center gap-1.5 flex-shrink-0';
+                btn.className = 'px-3.5 py-2 rounded-xl text-sm font-medium transition-all text-slate-600 hover:text-[#3B6987] hover:bg-[#4A7A99]/10 flex items-center gap-1.5 flex-shrink-0';
                 view.classList.add('hidden');
             }
         }
@@ -1512,19 +1514,19 @@ function renderMonthlySalaryView() {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div class="p-6 bg-gradient-to-br from-emerald-800 via-emerald-900 to-slate-900 rounded-3xl text-white shadow-lg md:col-span-2 flex flex-col justify-between border border-emerald-700/50">
+            <div class="p-6 bg-gradient-to-br from-[#5282A1] via-[#3D6B89] to-[#234358] rounded-3xl text-white shadow-lg md:col-span-2 flex flex-col justify-between border border-[#6E9BB8]/40">
                 <div>
                     <div class="flex items-center justify-between flex-wrap gap-2">
-                        <span class="text-xs uppercase tracking-wider font-bold text-emerald-200">TỔNG THU NHẬP THÁNG ${curMonth}/${curYear}</span>
+                        <span class="text-xs uppercase tracking-wider font-bold text-sky-100">TỔNG THU NHẬP THÁNG ${curMonth}/${curYear}</span>
                         <div class="flex items-center gap-1.5">
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30">📅 Nhận lương: ${payout.text}</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/15 text-white border border-white/25">📅 Nhận lương: ${payout.text}</span>
                             <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white backdrop-blur">Rank ${state.salarySettings.rank}</span>
                         </div>
                     </div>
-                    <div class="text-3xl md:text-5xl font-extrabold mt-3 tracking-tight font-mono text-emerald-300">
+                    <div class="text-3xl md:text-5xl font-extrabold mt-3 tracking-tight font-mono text-white">
                         ${formatCurrency(summary.totalSalary)}
                     </div>
-                    <p class="text-xs text-emerald-200/90 mt-2">Tính chuẩn theo quy chế MindX & Lương giờ Rank ${state.salarySettings.rank} (${formatCurrency(state.salarySettings.hourlyRate)}/h) • Trả vào <b>${payout.text}</b></p>
+                    <p class="text-xs text-sky-100/90 mt-2">Tính chuẩn theo quy chế MindX & Lương giờ Rank ${state.salarySettings.rank} (${formatCurrency(state.salarySettings.hourlyRate)}/h) • Trả vào <b>${payout.text}</b></p>
                 </div>
                 <div class="pt-4 border-t border-emerald-700/60 mt-4 flex items-center justify-between text-xs text-emerald-100">
                     <span>Tổng giờ đứng lớp: <b class="font-mono text-sm">${summary.totalHours.toFixed(1)} giờ</b></span>
