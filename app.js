@@ -1087,12 +1087,12 @@ function updateLiveSalaryEstimate() {
 
 function setViewMode(mode) {
     state.viewMode = mode;
-    ['month', 'week', 'teach', 'salary', 'agenda'].forEach(m => {
+    ['month', 'week', 'teach', 'materials', 'salary', 'agenda'].forEach(m => {
         const btn = document.getElementById(`tab-btn-${m}`);
         const view = document.getElementById(`view-${m}`);
         if (btn && view) {
             if (m === mode) {
-                btn.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold transition-all bg-emerald-800 text-white shadow-sm flex items-center gap-1.5 flex-shrink-0';
+                btn.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold transition-all bg-emerald-700 text-white shadow-sm flex items-center gap-1.5 flex-shrink-0';
                 view.classList.remove('hidden');
             } else {
                 btn.className = 'px-3.5 py-2 rounded-xl text-sm font-medium transition-all text-slate-600 hover:text-emerald-800 hover:bg-emerald-50/70 flex items-center gap-1.5 flex-shrink-0';
@@ -1119,6 +1119,9 @@ function renderCurrentView() {
             break;
         case 'teach':
             renderTeachingCoursesList();
+            break;
+        case 'materials':
+            renderMaterialsLibrary();
             break;
         case 'salary':
             renderMonthlySalaryView();
@@ -2740,6 +2743,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupPWA();
     setupPersonalEventValidation();
     setupTeachingFormDynamicFields();
+    initMaterialsDragDrop();
 
     const teachStartDateInput = document.getElementById('teach-start-date');
     const teachDaySelect = document.getElementById('teach-day-of-week');
@@ -3852,3 +3856,511 @@ window.closeTrialModal = closeTrialModal;
 window.applyTrialTimePreset = applyTrialTimePreset;
 window.changeTrialStudentCount = changeTrialStudentCount;
 window.deleteSingleSession = deleteSingleSession;
+
+// =========================================================================
+// 16. KHO TÀI LIỆU BÀI GIẢNG THEO TUẦN (INDEXEDDB + AUTO-UNZIP JSZIP)
+// =========================================================================
+
+const MATERIALS_DB_NAME = 'amlich_materials_db';
+const MATERIALS_STORE = 'materials';
+let activePreviewObjectUrl = null;
+
+function openMaterialsDB() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+            reject(new Error('Trình duyệt không hỗ trợ IndexedDB'));
+            return;
+        }
+        const req = indexedDB.open(MATERIALS_DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(MATERIALS_STORE)) {
+                db.createObjectStore(MATERIALS_STORE, { keyPath: 'id' });
+            }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+    });
+}
+
+async function getAllMaterialsFromDB() {
+    try {
+        const db = await openMaterialsDB();
+        return await new Promise((resolve, reject) => {
+            const tx = db.transaction(MATERIALS_STORE, 'readonly');
+            const store = tx.objectStore(MATERIALS_STORE);
+            const req = store.getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+    } catch (e) {
+        console.warn('IndexedDB read error:', e);
+        return [];
+    }
+}
+
+async function putMaterialToDB(item) {
+    const db = await openMaterialsDB();
+    return await new Promise((resolve, reject) => {
+        const tx = db.transaction(MATERIALS_STORE, 'readwrite');
+        const store = tx.objectStore(MATERIALS_STORE);
+        const req = store.put(item);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function deleteMaterialFromDB(id) {
+    const db = await openMaterialsDB();
+    return await new Promise((resolve, reject) => {
+        const tx = db.transaction(MATERIALS_STORE, 'readwrite');
+        const store = tx.objectStore(MATERIALS_STORE);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function clearMaterialsDB() {
+    const db = await openMaterialsDB();
+    return await new Promise((resolve, reject) => {
+        const tx = db.transaction(MATERIALS_STORE, 'readwrite');
+        const store = tx.objectStore(MATERIALS_STORE);
+        const req = store.clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+    });
+}
+
+function guessMimeType(fileName) {
+    const ext = (fileName.split('.').pop() || '').toLowerCase();
+    const map = {
+        pdf: 'application/pdf',
+        png: 'image/png',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        webp: 'image/webp',
+        svg: 'image/svg+xml',
+        gif: 'image/gif',
+        txt: 'text/plain',
+        md: 'text/markdown',
+        html: 'text/html',
+        htm: 'text/html',
+        css: 'text/css',
+        js: 'text/javascript',
+        json: 'application/json',
+        py: 'text/x-python',
+        mp4: 'video/mp4',
+        webm: 'video/webm',
+        mp3: 'audio/mpeg',
+        pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        ppt: 'application/vnd.ms-powerpoint',
+        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        doc: 'application/msword'
+    };
+    return map[ext] || 'application/octet-stream';
+}
+
+function detectWeekFromPath(filePath, fallbackWeek = 0) {
+    if (!filePath) return fallbackWeek;
+    const normalized = filePath.replace(/\\/g, '/');
+
+    // 1. Khớp các từ khóa rõ ràng: Week 1, Tuần 2, Buổi 3, Session 4, Lesson 5, W06, T7, B8
+    const explicitMatch = normalized.match(/(?:week|tuần|tuan|buổi|buoi|session|lesson|unit|chương|chuong|lab|bai|bài)[\s._-]*0?(\d{1,2})\b/i);
+    if (explicitMatch) {
+        const num = Number(explicitMatch[1]);
+        if (num >= 1 && num <= 15) return num;
+    }
+
+    const shortPrefix = normalized.match(/(?:^|\/)[wWbBtTlL]0?(\d{1,2})(?=[\s._\-\/]|$)/);
+    if (shortPrefix) {
+        const num = Number(shortPrefix[1]);
+        if (num >= 1 && num <= 15) return num;
+    }
+
+    // 2. Khớp số đứng đầu tên thư mục: e.g. "01 - Intro/slide.pdf" hoặc "2. Loops/bai.py"
+    const parts = normalized.split('/');
+    for (let i = 0; i < parts.length - 1; i++) {
+        const folderLead = parts[i].match(/^0?(\d{1,2})(?:[\s._\-]|$)/);
+        if (folderLead) {
+            const num = Number(folderLead[1]);
+            if (num >= 1 && num <= 15) return num;
+        }
+    }
+
+    return fallbackWeek;
+}
+
+function formatFileSize(bytes) {
+    if (!bytes) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function getFileBadgeInfo(fileName) {
+    const ext = (fileName.split('.').pop() || '').toLowerCase();
+    if (ext === 'pdf') return { icon: '📕', label: 'PDF', cls: 'bg-red-50 text-red-700 border-red-200' };
+    if (['ppt', 'pptx', 'key'].includes(ext)) return { icon: '📊', label: 'SLIDE', cls: 'bg-orange-50 text-orange-700 border-orange-200' };
+    if (['doc', 'docx'].includes(ext)) return { icon: '📘', label: 'DOC', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+    if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) return { icon: '🖼️', label: 'ẢNH', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+    if (['py', 'js', 'html', 'css', 'json', 'sb3', 'txt', 'md'].includes(ext)) return { icon: '💻', label: ext.toUpperCase(), cls: 'bg-slate-100 text-slate-700 border-slate-300' };
+    if (['mp4', 'webm', 'mp3'].includes(ext)) return { icon: '🎬', label: 'MEDIA', cls: 'bg-purple-50 text-purple-700 border-purple-200' };
+    return { icon: '📄', label: ext ? ext.toUpperCase() : 'FILE', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+}
+
+function initMaterialsDragDrop() {
+    const area = document.getElementById('material-drag-area');
+    if (!area) return;
+
+    ['dragenter', 'dragover'].forEach(evtName => {
+        area.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            area.classList.add('border-emerald-600', 'bg-emerald-50/70');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(evtName => {
+        area.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            area.classList.remove('border-emerald-600', 'bg-emerald-50/70');
+        });
+    });
+
+    area.addEventListener('drop', (e) => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+            processUploadedMaterialFiles(files);
+        }
+    });
+}
+
+function handleMaterialUpload(event) {
+    const files = event.target?.files;
+    if (files && files.length > 0) {
+        processUploadedMaterialFiles(files);
+    }
+    if (event.target) event.target.value = '';
+}
+
+async function processUploadedMaterialFiles(fileList) {
+    const progressEl = document.getElementById('material-upload-progress');
+    const courseName = (document.getElementById('material-course-name')?.value || '').trim() || 'Giáo án chung';
+    const defaultWeek = Number(document.getElementById('material-default-week')?.value) || 0;
+
+    if (progressEl) {
+        progressEl.textContent = '⏳ Đang xử lý và giải nén tài liệu...';
+        progressEl.classList.remove('hidden');
+    }
+
+    let addedCount = 0;
+    const files = Array.from(fileList);
+
+    try {
+        for (const file of files) {
+            const isZip = file.name.toLowerCase().endsWith('.zip');
+            if (isZip) {
+                if (typeof JSZip === 'undefined') {
+                    showToast('Thư viện giải nén JSZip chưa sẵn sàng (kiểm tra mạng)!', 'error');
+                    continue;
+                }
+                const zip = await JSZip.loadAsync(file);
+                const entries = Object.values(zip.files);
+
+                for (const entry of entries) {
+                    if (entry.dir) continue;
+                    const entryName = entry.name;
+                    if (entryName.startsWith('__MACOSX/') || entryName.endsWith('.DS_Store') || entryName.split('/').pop().startsWith('._')) {
+                        continue;
+                    }
+
+                    const baseName = entryName.split('/').pop();
+                    if (!baseName) continue;
+
+                    if (progressEl) {
+                        progressEl.textContent = `📦 Đang tách: ${entryName}...`;
+                    }
+
+                    const rawBlob = await entry.async('blob');
+                    const mimeType = guessMimeType(baseName);
+                    const typedBlob = new Blob([rawBlob], { type: mimeType });
+                    const week = detectWeekFromPath(entryName, defaultWeek);
+
+                    await putMaterialToDB({
+                        id: `mat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                        courseName,
+                        week,
+                        fileName: baseName,
+                        relativePath: entryName,
+                        size: typedBlob.size,
+                        mimeType,
+                        blob: typedBlob,
+                        uploadedAt: new Date().toISOString()
+                    });
+                    addedCount++;
+                }
+            } else {
+                const mimeType = file.type || guessMimeType(file.name);
+                const week = detectWeekFromPath(file.name, defaultWeek);
+                await putMaterialToDB({
+                    id: `mat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                    courseName,
+                    week,
+                    fileName: file.name,
+                    relativePath: file.name,
+                    size: file.size,
+                    mimeType,
+                    blob: file,
+                    uploadedAt: new Date().toISOString()
+                });
+                addedCount++;
+            }
+        }
+
+        if (progressEl) {
+            progressEl.textContent = `✅ Đã tách & lưu thành công ${addedCount} tài liệu vào kho "${courseName}"!`;
+            setTimeout(() => progressEl.classList.add('hidden'), 4000);
+        }
+        showToast(`Đã lưu ${addedCount} tài liệu vào kho bài giảng!`, 'success');
+        await renderMaterialsLibrary();
+    } catch (err) {
+        console.error('Lỗi giải nén/lưu tài liệu:', err);
+        if (progressEl) {
+            progressEl.textContent = `❌ Có lỗi khi xử lý file: ${err.message}`;
+        }
+        showToast('Không thể giải nén file!', 'error');
+    }
+}
+
+async function renderMaterialsLibrary() {
+    const container = document.getElementById('materials-library-container');
+    const courseFilterEl = document.getElementById('material-filter-course');
+    const searchEl = document.getElementById('material-search-input');
+    const badgeEl = document.getElementById('materials-storage-badge');
+    const datalistEl = document.getElementById('material-course-suggestions');
+    if (!container) return;
+
+    const allItems = await getAllMaterialsFromDB();
+
+    // Cập nhật gợi ý tên khóa học từ danh sách lớp đang dạy
+    if (datalistEl) {
+        const courseTitles = new Set(['PTI16', 'Scratch K12', 'Web Frontend', 'Python AI']);
+        state.courses.forEach(c => { if (c.title) courseTitles.add(c.title); });
+        allItems.forEach(m => { if (m.courseName) courseTitles.add(m.courseName); });
+        datalistEl.innerHTML = [...courseTitles].map(t => `<option value="${t.replace(/"/g, '&quot;')}">`).join('');
+    }
+
+    // Cập nhật bộ lọc khóa học
+    const courseSet = new Set(allItems.map(m => m.courseName || 'Giáo án chung'));
+    if (courseFilterEl) {
+        const prev = courseFilterEl.value || 'ALL';
+        courseFilterEl.innerHTML = `<option value="ALL">Tất cả khóa học (${allItems.length})</option>` +
+            [...courseSet].map(c => `<option value="${c.replace(/"/g, '&quot;')}" ${c === prev ? 'selected' : ''}>${c}</option>`).join('');
+    }
+
+    const totalBytes = allItems.reduce((s, m) => s + (m.size || 0), 0);
+    if (badgeEl) {
+        badgeEl.textContent = `${allItems.length} tài liệu • ${formatFileSize(totalBytes)}`;
+    }
+
+    const selectedCourse = courseFilterEl ? courseFilterEl.value : 'ALL';
+    const keyword = (searchEl ? searchEl.value : '').trim().toLowerCase();
+
+    const filtered = allItems.filter(m => {
+        if (selectedCourse !== 'ALL' && m.courseName !== selectedCourse) return false;
+        if (keyword && !m.fileName.toLowerCase().includes(keyword) && !(m.relativePath || '').toLowerCase().includes(keyword)) {
+            return false;
+        }
+        return true;
+    });
+
+    if (filtered.length === 0) {
+        container.innerHTML = `
+            <div class="p-12 text-center text-slate-400 bg-white rounded-3xl border border-dashed border-slate-200">
+                <span class="text-4xl block mb-2">📂</span>
+                <p class="font-bold text-slate-700">${allItems.length === 0 ? 'Kho tài liệu đang trống' : 'Không tìm thấy tài liệu phù hợp'}</p>
+                <p class="text-xs text-slate-400 mt-1">Kéo thả file <code>.zip</code> giáo án vào khung phía trên — hệ thống sẽ tự giải nén và chia sẵn theo từng Tuần!</p>
+            </div>
+        `;
+        return;
+    }
+
+    // Nhóm theo tuần: 1..15, rồi 0 (Tài liệu chung)
+    const weekGroups = new Map();
+    for (let w = 1; w <= 15; w++) weekGroups.set(w, []);
+    weekGroups.set(0, []);
+
+    filtered.forEach(item => {
+        const w = (item.week >= 1 && item.week <= 15) ? item.week : 0;
+        weekGroups.get(w).push(item);
+    });
+
+    container.innerHTML = '';
+    weekGroups.forEach((items, weekNum) => {
+        if (items.length === 0) return;
+
+        items.sort((a, b) => a.fileName.localeCompare(b.fileName));
+        const weekTitle = weekNum === 0 ? '📌 Tài liệu chung (Chưa phân tuần)' : `📘 Tuần ${weekNum}`;
+
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden';
+
+        const rowsHtml = items.map(item => {
+            const badge = getFileBadgeInfo(item.fileName);
+            const weekOpts = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+                .map(w => `<option value="${w}" ${Number(item.week) === w ? 'selected' : ''}>${w === 0 ? 'Chung' : `Tuần ${w}`}</option>`)
+                .join('');
+            return `
+                <div class="p-3 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/80 transition-colors">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <span class="text-xl flex-shrink-0 mt-0.5">${badge.icon}</span>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-slate-800 text-xs sm:text-sm break-all">${item.fileName}</span>
+                                <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${badge.cls}">${badge.label}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+                                <span class="font-semibold text-emerald-800">📚 ${item.courseName}</span>
+                                <span>•</span>
+                                <span class="font-mono">${formatFileSize(item.size)}</span>
+                                ${item.relativePath && item.relativePath !== item.fileName ? `<span class="hidden md:inline text-slate-400 truncate max-w-xs">• ${item.relativePath}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 self-end sm:self-center flex-shrink-0">
+                        <select onchange="changeMaterialWeek('${item.id}', this.value)" title="Đổi tuần cho tài liệu" class="px-2 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold bg-white text-slate-600 outline-none">
+                            ${weekOpts}
+                        </select>
+                        <button type="button" onclick="previewMaterial('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition-colors">
+                            👁️ Xem
+                        </button>
+                        <button type="button" onclick="downloadMaterial('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-200 transition-colors">
+                            ⬇️ Tải
+                        </button>
+                        <button type="button" onclick="deleteMaterial('${item.id}')" class="px-2 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs border border-red-200 transition-colors" title="Xóa file">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        card.innerHTML = `
+            <div class="px-5 py-3 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm text-slate-800">${weekTitle}</h3>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">${items.length} file</span>
+            </div>
+            <div class="divide-y divide-slate-100">${rowsHtml}</div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+async function changeMaterialWeek(id, newWeek) {
+    const items = await getAllMaterialsFromDB();
+    const target = items.find(m => m.id === id);
+    if (!target) return;
+    target.week = Number(newWeek) || 0;
+    await putMaterialToDB(target);
+    await renderMaterialsLibrary();
+    showToast(`Đã chuyển "${target.fileName}" sang ${target.week === 0 ? 'Tài liệu chung' : `Tuần ${target.week}`}`, 'info');
+}
+
+async function downloadMaterial(id) {
+    const items = await getAllMaterialsFromDB();
+    const item = items.find(m => m.id === id);
+    if (!item || !item.blob) return;
+
+    const url = URL.createObjectURL(item.blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = item.fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function previewMaterial(id) {
+    const items = await getAllMaterialsFromDB();
+    const item = items.find(m => m.id === id);
+    if (!item || !item.blob) return;
+
+    const modal = document.getElementById('material-preview-modal');
+    const titleEl = document.getElementById('material-preview-title');
+    const metaEl = document.getElementById('material-preview-meta');
+    const bodyEl = document.getElementById('material-preview-body');
+    const dlBtn = document.getElementById('material-preview-download-btn');
+    if (!modal || !bodyEl) return;
+
+    if (activePreviewObjectUrl) {
+        URL.revokeObjectURL(activePreviewObjectUrl);
+        activePreviewObjectUrl = null;
+    }
+
+    if (titleEl) titleEl.textContent = item.fileName;
+    if (metaEl) metaEl.textContent = `${item.courseName} • ${item.week > 0 ? `Tuần ${item.week}` : 'Tài liệu chung'} • ${formatFileSize(item.size)}`;
+    if (dlBtn) dlBtn.onclick = () => downloadMaterial(id);
+
+    const ext = (item.fileName.split('.').pop() || '').toLowerCase();
+    const mime = item.mimeType || guessMimeType(item.fileName);
+    activePreviewObjectUrl = URL.createObjectURL(item.blob);
+
+    if (ext === 'pdf' || mime === 'application/pdf') {
+        bodyEl.innerHTML = `<iframe src="${activePreviewObjectUrl}" class="w-full h-full rounded-xl border border-slate-200 bg-white"></iframe>`;
+    } else if (mime.startsWith('image/')) {
+        bodyEl.innerHTML = `<img src="${activePreviewObjectUrl}" alt="${item.fileName}" class="max-w-full max-h-full object-contain rounded-xl shadow-md">`;
+    } else if (mime.startsWith('video/')) {
+        bodyEl.innerHTML = `<video src="${activePreviewObjectUrl}" controls class="max-w-full max-h-full rounded-xl shadow-md"></video>`;
+    } else if (mime.startsWith('audio/')) {
+        bodyEl.innerHTML = `<audio src="${activePreviewObjectUrl}" controls class="w-full max-w-md"></audio>`;
+    } else if (['txt', 'md', 'html', 'htm', 'css', 'js', 'json', 'py', 'csv'].includes(ext) || mime.startsWith('text/')) {
+        const textContent = await item.blob.text();
+        const escaped = textContent.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        bodyEl.innerHTML = `<pre class="w-full h-full overflow-auto p-4 bg-slate-900 text-emerald-200 rounded-xl font-mono text-xs leading-relaxed text-left">${escaped}</pre>`;
+    } else {
+        bodyEl.innerHTML = `
+            <div class="text-center p-8 bg-white rounded-2xl border border-slate-200 max-w-md space-y-3">
+                <div class="text-4xl">📄</div>
+                <div class="font-bold text-slate-800 text-sm">Định dạng .${ext.toUpperCase()} không hỗ trợ xem trước trực tiếp trên trình duyệt</div>
+                <p class="text-xs text-slate-500">Bạn hãy bấm nút <b>"⬇️ Tải xuống"</b> ở góc trên để mở bằng PowerPoint / Word / phần mềm chuyên dụng nhé!</p>
+                <button type="button" onclick="downloadMaterial('${id}')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs">⬇️ Tải xuống ngay</button>
+            </div>
+        `;
+    }
+
+    modal.classList.remove('hidden');
+}
+
+function closeMaterialPreviewModal() {
+    const modal = document.getElementById('material-preview-modal');
+    const bodyEl = document.getElementById('material-preview-body');
+    if (modal) modal.classList.add('hidden');
+    if (bodyEl) bodyEl.innerHTML = '';
+    if (activePreviewObjectUrl) {
+        URL.revokeObjectURL(activePreviewObjectUrl);
+        activePreviewObjectUrl = null;
+    }
+}
+
+async function deleteMaterial(id) {
+    await deleteMaterialFromDB(id);
+    await renderMaterialsLibrary();
+    showToast('Đã xóa tài liệu!', 'info');
+}
+
+async function clearAllMaterials() {
+    if (!confirm('Bạn có chắc muốn xóa toàn bộ tài liệu bài giảng đã lưu trong trình duyệt?')) return;
+    await clearMaterialsDB();
+    await renderMaterialsLibrary();
+    showToast('Đã dọn sạch kho tài liệu!', 'info');
+}
+
+window.handleMaterialUpload = handleMaterialUpload;
+window.renderMaterialsLibrary = renderMaterialsLibrary;
+window.changeMaterialWeek = changeMaterialWeek;
+window.downloadMaterial = downloadMaterial;
+window.previewMaterial = previewMaterial;
+window.closeMaterialPreviewModal = closeMaterialPreviewModal;
+window.deleteMaterial = deleteMaterial;
+window.clearAllMaterials = clearAllMaterials;

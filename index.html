@@ -20,6 +20,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 
+    <!-- JSZip CDN (Tự động giải nén file .zip tài liệu bài giảng ngay trên trình duyệt) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -64,8 +67,19 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+        html {
+            scroll-behavior: smooth;
+        }
         body {
             -webkit-tap-highlight-color: transparent;
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(at 15% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 45%),
+                radial-gradient(at 85% 0%, rgba(14, 165, 233, 0.05) 0px, transparent 45%);
+            font-variant-numeric: tabular-nums;
+        }
+        .font-mono {
+            font-variant-numeric: tabular-nums;
         }
         /* Apple iOS Alarm-style Scroll Wheel Picker */
         .ios-wheel-col {
@@ -102,103 +116,60 @@
 </head>
 <body class="h-full font-sans text-slate-800 flex flex-col antialiased selection:bg-emerald-200 selection:text-emerald-900">
 
-    <!-- TOP HEADER -->
-    <header class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-900 text-white shadow-md border-b border-emerald-700/50 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+    <!-- TOP HEADER (Executive Frosted Bar) -->
+    <header class="bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.06)]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <!-- Logo & App Title -->
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur border border-white/20 flex items-center justify-center shadow-inner overflow-hidden flex-shrink-0">
-                        <img src="icons/icon.svg" alt="Logo" class="w-8 h-8 drop-shadow">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-700 flex items-center justify-center shadow-sm shadow-emerald-900/20 overflow-hidden flex-shrink-0">
+                        <img src="icons/icon.svg" alt="Logo" class="w-7 h-7 drop-shadow">
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Lịch Cá Nhân</h1>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 uppercase tracking-wider">Âm Lịch & Lương Dạy Học</span>
+                            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Lịch Cá Nhân</h1>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80 tracking-wide">Âm Lịch & MindX</span>
                         </div>
-                        <p class="text-xs text-emerald-200/90 font-medium">Lịch Phóng Sanh (CN sau Rằm) • Sám Hối • Quản lý 14 tuần • Tính lương MindX (Rank T0)</p>
+                        <p class="text-[11px] text-slate-500 font-medium hidden sm:block">Phóng Sanh (CN sau Rằm) • Sám Hối • Quản lý lớp LEC 15w / TA 13w • Kho tài liệu</p>
                     </div>
                 </div>
 
                 <!-- Action Buttons: Lớp Mới, Buổi Trial, Telegram, PWA, Export/Import, iCal -->
-                <div class="flex items-center gap-2 self-end sm:self-auto flex-wrap">
-                    <button onclick="setViewMode('teach'); setTimeout(() => { document.getElementById('teach-title')?.focus(); }, 80);" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs shadow-md transition-all flex items-center gap-1.5 active:scale-95" title="Thêm lớp dạy mới & tự động tính lương 14 tuần">
-                        <span class="text-sm">➕</span>
+                <div class="flex items-center gap-1.5 sm:gap-2 self-end sm:self-auto flex-wrap">
+                    <button onclick="setViewMode('teach'); setTimeout(() => { document.getElementById('teach-title')?.focus(); }, 80);" class="h-9 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-sm shadow-emerald-900/15 transition-all flex items-center gap-1.5 active:scale-[0.98]" title="Thêm lớp dạy mới & tự động tính lương">
+                        <span>➕</span>
                         <span>Lớp Mới</span>
                     </button>
 
-                    <button onclick="openTrialModal()" class="px-3.5 py-1.5 rounded-xl bg-orange-400 hover:bg-orange-300 text-orange-950 font-black text-xs shadow-md transition-all flex items-center gap-1.5 active:scale-95" title="Thêm nhanh 1 buổi Trial lẻ và cộng tiền vào lương tháng">
-                        <span class="text-sm">🎯</span>
-                        <span>+ Buổi Trial</span>
+                    <button onclick="openTrialModal()" class="h-9 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs border border-amber-200/90 transition-all flex items-center gap-1.5 active:scale-[0.98]" title="Thêm nhanh 1 buổi Trial lẻ và cộng tiền vào lương tháng">
+                        <span>🎯</span>
+                        <span>+ Trial</span>
                     </button>
 
-                    <button id="btn-pwa-install" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5">
+                    <button id="btn-pwa-install" class="hidden h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5">
                         <span>📲</span>
-                        <span>Cài Đặt App</span>
+                        <span>Cài App</span>
                     </button>
 
-                    <button onclick="openTelegramModal()" id="btn-telegram-header" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-white font-semibold text-xs border border-sky-300/30 transition-all flex items-center gap-1.5 relative" title="Cài đặt & Gửi thông báo lịch qua Telegram">
+                    <button onclick="openTelegramModal()" id="btn-telegram-header" class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-xs border border-slate-200/90 transition-all flex items-center gap-1.5 relative active:scale-[0.98]" title="Cài đặt & Gửi thông báo lịch qua Telegram">
                         <span>✈️</span>
                         <span class="hidden sm:inline">Telegram</span>
                         <span id="tg-status-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
                     </button>
 
-                    <button onclick="exportToICal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-all flex items-center gap-1.5" title="Xuất file .ics để đồng bộ Google Calendar hoặc Apple Calendar">
+                    <button onclick="exportToICal()" class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-xs border border-slate-200/90 transition-all flex items-center gap-1.5 active:scale-[0.98]" title="Xuất file .ics để đồng bộ Google Calendar hoặc Apple Calendar">
                         <span>📅</span>
-                        <span class="hidden md:inline">Đồng Bộ</span> .ics
+                        <span class="hidden md:inline">Xuất</span> .ics
                     </button>
 
-                    <div class="flex items-center bg-white/10 rounded-xl border border-white/20 p-0.5">
-                        <button onclick="exportDataJSON()" class="px-2.5 py-1 text-xs font-semibold hover:bg-white/10 rounded-lg transition-colors" title="Sao lưu dữ liệu dạng file JSON">
+                    <div class="h-9 flex items-center bg-slate-100 rounded-xl border border-slate-200/90 p-0.5 text-slate-700">
+                        <button onclick="exportDataJSON()" class="px-2.5 h-full text-xs font-semibold hover:bg-white rounded-lg transition-colors" title="Sao lưu dữ liệu dạng file JSON">
                             Sao lưu
                         </button>
-                        <label class="px-2.5 py-1 text-xs font-semibold hover:bg-white/10 rounded-lg transition-colors cursor-pointer" title="Phục hồi dữ liệu từ file JSON">
+                        <label class="px-2.5 h-full flex items-center text-xs font-semibold hover:bg-white rounded-lg transition-colors cursor-pointer" title="Phục hồi dữ liệu từ file JSON">
                             Phục hồi
                             <input type="file" id="file-import-json" accept=".json" class="hidden" onchange="importDataJSON(event)">
                         </label>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Quick Stats Bar (Bao gồm Tổng Lương Tháng) -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2 mt-3 pt-3 border-t border-emerald-700/60 text-xs">
-                <div class="flex items-center gap-2 bg-emerald-950/40 p-2 sm:px-3 sm:py-2 rounded-xl border border-emerald-700/40">
-                    <span class="text-base sm:text-lg">🕊️</span>
-                    <div>
-                        <div class="text-[9px] sm:text-[10px] text-emerald-300 uppercase font-semibold">Phóng Sanh</div>
-                        <div class="font-bold text-white text-xs sm:text-sm"><span id="stat-ps-count">0</span> buổi <span class="hidden sm:inline text-[9px] font-normal text-emerald-300">(CN sau Rằm)</span></div>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 bg-emerald-950/40 p-2 sm:px-3 sm:py-2 rounded-xl border border-emerald-700/40">
-                    <span class="text-base sm:text-lg">📿</span>
-                    <div>
-                        <div class="text-[9px] sm:text-[10px] text-purple-300 uppercase font-semibold">Sám Hối</div>
-                        <div class="font-bold text-white text-xs sm:text-sm"><span id="stat-sh-count">0</span> buổi <span class="hidden sm:inline text-[9px] font-normal text-purple-300">(16h-20h)</span></div>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 bg-emerald-950/40 p-2 sm:px-3 sm:py-2 rounded-xl border border-emerald-700/40">
-                    <span class="text-base sm:text-lg">📚</span>
-                    <div>
-                        <div class="text-[9px] sm:text-[10px] text-blue-300 uppercase font-semibold">Lịch Dạy</div>
-                        <div class="font-bold text-white text-xs sm:text-sm"><span id="stat-teach-count">0</span> buổi dạy</div>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 bg-emerald-950/40 p-2 sm:px-3 sm:py-2 rounded-xl border border-emerald-700/40">
-                    <span class="text-base sm:text-lg">📌</span>
-                    <div>
-                        <div class="text-[9px] sm:text-[10px] text-amber-300 uppercase font-semibold">Sự Kiện Cá Nhân</div>
-                        <div class="font-bold text-white text-xs sm:text-sm"><span id="stat-personal-count">0</span> sự kiện</div>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 bg-emerald-950/70 p-2 sm:px-3 sm:py-2 rounded-xl border-2 border-emerald-400/50 shadow-inner col-span-2 sm:col-span-1 cursor-pointer hover:bg-emerald-900 transition-colors" onclick="setViewMode('salary')">
-                    <span class="text-lg sm:text-xl">💰</span>
-                    <div>
-                        <div class="text-[9px] sm:text-[10px] text-emerald-200 uppercase font-extrabold flex items-center gap-1">
-                            <span>LƯƠNG THÁNG NÀY</span>
-                            <span class="text-[8px] bg-emerald-500/40 px-1 rounded">Rank T0</span>
-                        </div>
-                        <div class="font-extrabold text-white text-xs sm:text-sm tracking-tight font-mono" id="stat-month-salary">0 ₫</div>
-                        <div class="text-[9px] text-emerald-200/90 font-semibold" id="stat-payday-badge">Nhận ngày 20/--</div>
                     </div>
                 </div>
             </div>
@@ -207,6 +178,48 @@
 
     <!-- MAIN BODY -->
     <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1 flex flex-col gap-5">
+
+        <!-- KPI SUMMARY STRIP -->
+        <section aria-label="Thống kê nhanh trong tháng" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            <div class="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg flex-shrink-0">🕊️</div>
+                <div class="min-w-0">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Phóng Sanh</div>
+                    <div class="font-extrabold text-slate-900 text-sm"><span id="stat-ps-count">0</span> buổi</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
+                <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center text-lg flex-shrink-0">📿</div>
+                <div class="min-w-0">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Sám Hối</div>
+                    <div class="font-extrabold text-slate-900 text-sm"><span id="stat-sh-count">0</span> buổi</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
+                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center text-lg flex-shrink-0">📚</div>
+                <div class="min-w-0">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Lịch Dạy</div>
+                    <div class="font-extrabold text-slate-900 text-sm"><span id="stat-teach-count">0</span> buổi dạy</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-lg flex-shrink-0">📌</div>
+                <div class="min-w-0">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Cá Nhân</div>
+                    <div class="font-extrabold text-slate-900 text-sm"><span id="stat-personal-count">0</span> sự kiện</div>
+                </div>
+            </div>
+            <button type="button" onclick="setViewMode('salary')" class="text-left flex items-center gap-3 bg-gradient-to-br from-emerald-800 to-emerald-950 text-white p-3 rounded-2xl border border-emerald-700/60 shadow-sm col-span-2 sm:col-span-1 hover:shadow-md hover:from-emerald-700 hover:to-emerald-900 transition-all active:scale-[0.99]">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg flex-shrink-0">💰</div>
+                <div class="min-w-0">
+                    <div class="text-[10px] text-emerald-200 uppercase font-bold tracking-wider flex items-center gap-1">
+                        <span>Lương Tháng</span>
+                    </div>
+                    <div class="font-extrabold text-white text-sm tracking-tight font-mono truncate" id="stat-month-salary">0 ₫</div>
+                    <div class="text-[10px] text-emerald-200/90 font-medium truncate" id="stat-payday-badge">Nhận ngày 20/--</div>
+                </div>
+            </button>
+        </section>
         
         <!-- CONTROL BAR: VIEW TABS & FILTERS -->
         <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -223,7 +236,11 @@
                 </button>
                 <button id="tab-btn-teach" onclick="setViewMode('teach')" class="px-3.5 py-2 rounded-xl text-sm font-medium transition-all text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/70 flex items-center gap-1.5 flex-shrink-0">
                     <span>📚</span>
-                    <span>Quản Lý Lớp Dạy (14 Tuần)</span>
+                    <span>Quản Lý Lớp Dạy</span>
+                </button>
+                <button id="tab-btn-materials" onclick="setViewMode('materials')" class="px-3.5 py-2 rounded-xl text-sm font-medium transition-all text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/70 flex items-center gap-1.5 flex-shrink-0">
+                    <span>📂</span>
+                    <span>Tài Liệu Bài Giảng</span>
                 </button>
                 <button id="tab-btn-salary" onclick="setViewMode('salary')" class="px-3.5 py-2 rounded-xl text-sm font-medium transition-all text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/70 flex items-center gap-1.5 flex-shrink-0">
                     <span>💰</span>
@@ -662,6 +679,96 @@
             </div>
             <div id="agenda-list-container" class="space-y-3"></div>
         </div>
+        <!-- ========================================================================= -->
+        <!-- VIEW 6: KHO TÀI LIỆU BÀI GIẢNG THEO TUẦN (AUTO-UNZIP .ZIP) -->
+        <!-- ========================================================================= -->
+        <div id="view-materials" class="hidden space-y-6">
+            <!-- Upload & Auto-Break ZIP Card -->
+            <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-sm space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-2xl flex-shrink-0">📂</div>
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Kho Tài Liệu Bài Giảng Theo Tuần</h2>
+                            <p class="text-xs text-slate-500">Upload file <code>.zip</code> giáo án — hệ thống tự giải nén, nhận diện <b>Tuần 1 → Tuần 15</b> và lưu offline ngay trên trình duyệt (IndexedDB).</p>
+                        </div>
+                    </div>
+                    <div id="materials-storage-badge" class="self-start sm:self-auto px-3 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold font-mono">
+                        0 tài liệu
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tên Môn Học / Khóa Học <span class="text-red-500">*</span></label>
+                        <input type="text" id="material-course-name" list="material-course-suggestions" value="Giáo án chung" placeholder="Ví dụ: PTI16, Web Frontend, Scratch..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-600 outline-none">
+                        <datalist id="material-course-suggestions">
+                            <option value="PTI16">
+                            <option value="Scratch K12">
+                            <option value="Web Frontend">
+                            <option value="Python AI">
+                        </datalist>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tuần mặc định (nếu tên file chưa ghi tuần)</label>
+                        <select id="material-default-week" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+                            <option value="0" selected>Tự nhận diện theo thư mục / tên file</option>
+                            <option value="1">Tuần 1</option>
+                            <option value="2">Tuần 2</option>
+                            <option value="3">Tuần 3</option>
+                            <option value="4">Tuần 4</option>
+                            <option value="5">Tuần 5</option>
+                            <option value="6">Tuần 6</option>
+                            <option value="7">Tuần 7</option>
+                            <option value="8">Tuần 8</option>
+                            <option value="9">Tuần 9</option>
+                            <option value="10">Tuần 10</option>
+                            <option value="11">Tuần 11</option>
+                            <option value="12">Tuần 12</option>
+                            <option value="13">Tuần 13</option>
+                            <option value="14">Tuần 14</option>
+                            <option value="15">Tuần 15</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label id="material-dropzone" class="w-full px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]">
+                            <span>📦</span>
+                            <span>Chọn File .ZIP (Hoặc Tài Liệu Lẻ)</span>
+                            <input type="file" id="material-file-input" multiple accept=".zip,.pdf,.ppt,.pptx,.doc,.docx,.txt,.md,.html,.css,.js,.py,.png,.jpg,.jpeg,.webp,.svg,.mp4,.mp3" class="hidden" onchange="handleMaterialUpload(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Dropzone area -->
+                <div id="material-drag-area" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/70 rounded-2xl p-6 text-center transition-colors cursor-pointer" onclick="document.getElementById('material-file-input')?.click()">
+                    <div class="text-3xl mb-1.5">🗜️</div>
+                    <div class="text-sm font-bold text-slate-700">Kéo thả file <span class="text-emerald-700">.ZIP</span> bài giảng vào đây (hoặc bấm để chọn file)</div>
+                    <div class="text-xs text-slate-500 mt-1">Hỗ trợ tự động tách thư mục <code>Week 1</code>, <code>Buổi 2</code>, <code>Tuần 3</code>, <code>04_...</code> thành từng tuần để xem & tải trực tiếp.</div>
+                </div>
+
+                <div id="material-upload-progress" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-900"></div>
+            </div>
+
+            <!-- Filter Bar & Library Container -->
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Lọc môn:</span>
+                        <select id="material-filter-course" onchange="renderMaterialsLibrary()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white outline-none">
+                            <option value="ALL">Tất cả khóa học</option>
+                        </select>
+                        <input type="text" id="material-search-input" oninput="renderMaterialsLibrary()" placeholder="Tìm tên file, bài giảng..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                    <button type="button" onclick="clearAllMaterials()" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs border border-red-200 transition-colors">
+                        🗑️ Xóa toàn bộ kho
+                    </button>
+                </div>
+
+                <div id="materials-library-container" class="space-y-4"></div>
+            </div>
+        </div>
     </main>
 
     <!-- FOOTER -->
@@ -1043,11 +1150,30 @@
         </div>
     </div>
 
+    <!-- MODAL 5: XEM TRỰC TIẾP TÀI LIỆU BÀI GIẢNG -->
+    <div id="material-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-5xl rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-2 sm:my-6 h-[88vh] flex flex-col">
+            <div class="px-4 sm:px-6 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 id="material-preview-title" class="font-bold text-sm sm:text-base truncate">Xem tài liệu</h3>
+                    <p id="material-preview-meta" class="text-[11px] text-slate-300 truncate"></p>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button type="button" id="material-preview-download-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors">⬇️ Tải xuống</button>
+                    <button type="button" onclick="closeMaterialPreviewModal()" class="text-slate-300 hover:text-white p-1.5 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div id="material-preview-body" class="flex-1 overflow-auto bg-slate-100 p-3 sm:p-5 flex items-center justify-center"></div>
+        </div>
+    </div>
+
     <!-- TOAST NOTIFICATION CONTAINER -->
     <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-2xl text-sm font-semibold transition-all duration-300 z-50 transform translate-y-10 opacity-0 pointer-events-none"></div>
 
     <!-- SCRIPTS (Kèm versioning để luôn tải mã nguồn mới nhất) -->
-    <script src="amlich.js?v=24"></script>
-    <script src="app.js?v=24"></script>
+    <script src="amlich.js?v=25"></script>
+    <script src="app.js?v=25"></script>
 </body>
 </html>
