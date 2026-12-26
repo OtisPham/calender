@@ -171,6 +171,59 @@ function sendTelegram(botToken, chatId, htmlText) {
     });
 }
 
+function computeMonthSalarySummary(sessions, year, month, upToIso = null) {
+    let totalSalary = 0;
+    let totalHours = 0;
+    let lecCount = 0;
+    let taCount = 0;
+    let trialCount = 0;
+    let makeupCount = 0;
+    let totalSessions = 0;
+
+    sessions.forEach(s => {
+        if (!s.date) return;
+        const [sy, sm] = s.date.split('-').map(Number);
+        if (sy !== year || sm !== month) return;
+        if (upToIso && s.date > upToIso) return;
+
+        totalSessions++;
+        const sal = s.salaryInfo && typeof s.salaryInfo.salary === 'number' ? s.salaryInfo.salary : 0;
+        const hrs = s.salaryInfo && typeof s.salaryInfo.durationHours === 'number' ? s.salaryInfo.durationHours : 0;
+        totalSalary += sal;
+        totalHours += hrs;
+
+        if (s.jobType === 'trial') trialCount++;
+        else if (s.jobType === 'makeup') makeupCount++;
+        else if (s.role === 'TA') taCount++;
+        else lecCount++;
+    });
+
+    return { totalSalary, totalHours, totalSessions, lecCount, taCount, trialCount, makeupCount };
+}
+
+function build20thSalaryReport(vnToday, scheduleData) {
+    const prevMonth = vnToday.m === 1 ? 12 : vnToday.m - 1;
+    const prevYear = vnToday.m === 1 ? vnToday.y - 1 : vnToday.y;
+
+    const prevSum = computeMonthSalarySummary(scheduleData.sessions, prevYear, prevMonth);
+    const curToDate = computeMonthSalarySummary(scheduleData.sessions, vnToday.y, vnToday.m, vnToday.iso);
+    const curFull = computeMonthSalarySummary(scheduleData.sessions, vnToday.y, vnToday.m);
+
+    const nextM = vnToday.m === 12 ? 1 : vnToday.m + 1;
+    const nextY = vnToday.m === 12 ? vnToday.y + 1 : vnToday.y;
+
+    let msg = `<b>💰 TỔNG KẾT LƯƠNG KỲ NGÀY ${vnToday.vnFormatted}</b>\n`;
+    msg += `────────────────────\n`;
+    msg += `💵 <b>Lương Tháng ${prevMonth}/${prevYear} (Nhận hôm nay 20/${String(vnToday.m).padStart(2, '0')}):</b>\n`;
+    msg += `   • Tổng nhận: <b>${formatCurrency(prevSum.totalSalary)}</b> (${prevSum.totalSessions} buổi • ${prevSum.totalHours.toFixed(1)}h)\n`;
+    msg += `   • Cơ cấu: LEC ${prevSum.lecCount} | TA ${prevSum.taCount} | Trial ${prevSum.trialCount} | Bù ${prevSum.makeupCount}\n\n`;
+    msg += `📊 <b>Tiến độ Tháng ${vnToday.m}/${vnToday.y} (Nhận 20/${String(nextM).padStart(2, '0')}/${nextY}):</b>\n`;
+    msg += `   • Đã dạy đến hôm nay: <b>${formatCurrency(curToDate.totalSalary)}</b> (${curToDate.totalSessions} buổi)\n`;
+    msg += `   • Dự toán cả tháng: <b>${formatCurrency(curFull.totalSalary)}</b> (${curFull.totalSessions} buổi)\n\n`;
+    msg += `🔗 <a href="https://otispham.github.io/calender/">Xem Bảng Lương Chi Tiết</a>`;
+    return msg;
+}
+
 async function main() {
     const isDryRun = process.argv.includes('--dry-run');
     const vnToday = getVietnamDate(0);
@@ -182,8 +235,24 @@ async function main() {
         mode = vnToday.hour >= 15 ? 'evening' : 'morning';
     }
 
-    // Nếu job tối (evening) bị GitHub Actions delay qua nửa đêm (00h-05h sáng hôm sau),
-    // thì "ngày mai" của tối hôm qua chính là vnToday hiện tại.
+    const botToken = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+    const chatId = (process.env.TELEGRAM_CHAT_ID || '').trim();
+
+    // 1. Gửi báo cáo tổng kết lương vào ngày 20 hằng tháng (hoặc khi chạy mode=salary)
+    if (mode === 'salary' || (mode === 'morning' && vnToday.d === 20)) {
+        const salaryMsg = build20thSalaryReport(vnToday, scheduleData);
+        if (isDryRun) {
+            console.log('=== DRY RUN 20TH SALARY REPORT ===');
+            console.log(salaryMsg);
+            if (mode === 'salary') return;
+        } else if (botToken && chatId) {
+            await sendTelegram(botToken, chatId, salaryMsg);
+            console.log(`✅ Đã gửi báo cáo lương kỳ ngày 20 (${vnToday.iso})!`);
+            if (mode === 'salary') return;
+        }
+    }
+
+    // 2. Nhắc lịch trình ngày hôm nay / ngày mai
     const targetDate = (mode === 'evening')
         ? (vnToday.hour < 6 ? vnToday : vnTomorrow)
         : vnToday;
@@ -206,9 +275,6 @@ async function main() {
         console.log(message);
         return;
     }
-
-    const botToken = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
-    const chatId = (process.env.TELEGRAM_CHAT_ID || '').trim();
 
     if (!botToken || !chatId) {
         console.log('⚠️ Chưa cấu hình Secrets TELEGRAM_BOT_TOKEN hoặc TELEGRAM_CHAT_ID trên GitHub. Bỏ qua bước gửi.');

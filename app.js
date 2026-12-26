@@ -3224,6 +3224,64 @@ async function sendUpcomingToTelegram() {
     }
 }
 
+function buildMonthlySalaryTelegramText(year, month) {
+    const summary = getMonthlySalarySummary(year, month);
+    const payout = getPayoutDateInfo(year, month);
+    const todayStr = formatDateISO(new Date());
+
+    // Tính lương đã dạy tính đến hôm nay (month-to-date)
+    let earnedToDate = 0;
+    let sessionsToDate = 0;
+    let hoursToDate = 0;
+    summary.sessions.forEach(s => {
+        if (s.date <= todayStr) {
+            earnedToDate += s.salaryCalculation.salary;
+            sessionsToDate++;
+            hoursToDate += s.salaryCalculation.durationHours;
+        }
+    });
+
+    const prevMonth = month === 1 ? 12 : month - 1;
+    const prevYear = month === 1 ? year - 1 : year;
+    const prevSummary = getMonthlySalarySummary(prevYear, prevMonth);
+    const prevPayout = getPayoutDateInfo(prevYear, prevMonth);
+
+    let msg = `<b>💰 BÁO CÁO LƯƠNG THÁNG ${month}/${year} (Rank ${state.salarySettings.rank})</b>\n`;
+    msg += `────────────────────\n`;
+    msg += `✅ <b>Đã dạy đến hôm nay:</b> <b>${formatCurrency(earnedToDate)}</b> (${sessionsToDate} buổi • ${hoursToDate.toFixed(1)}h)\n`;
+    msg += `📊 <b>Dự toán cả tháng ${month}/${year}:</b> <b>${formatCurrency(summary.totalSalary)}</b> (${summary.totalSessions} buổi • ${summary.totalHours.toFixed(1)}h)\n`;
+    msg += `📅 <b>Ngày nhận lương kỳ này:</b> ${payout.text}\n`;
+    msg += `\n<b>📋 Cơ cấu buổi tháng ${month}/${year}:</b>\n`;
+    msg += `• 👨‍🏫 Giảng viên LEC: ${summary.lecCount} buổi\n`;
+    msg += `• 🧑‍🏫 Trợ giảng TA: ${summary.taCount} buổi\n`;
+    msg += `• 🎯 Ca Trial: ${summary.trialCount} buổi\n`;
+    msg += `• 🔄 Dạy bù: ${summary.makeupCount} buổi\n`;
+
+    if (prevSummary.totalSessions > 0) {
+        msg += `\n💵 <b>Kỳ lương tháng ${prevMonth}/${prevYear} (nhận ${prevPayout.text}):</b> <b>${formatCurrency(prevSummary.totalSalary)}</b> (${prevSummary.totalSessions} buổi)\n`;
+    }
+
+    return msg;
+}
+
+async function sendMonthlySalaryToTelegram() {
+    readTelegramInputsIntoState();
+    saveStorage();
+    updateTelegramHeaderIndicator();
+
+    const curYear = state.currentDate.getFullYear();
+    const curMonth = state.currentDate.getMonth() + 1;
+    const text = buildMonthlySalaryTelegramText(curYear, curMonth);
+    setTelegramFeedback(`⏳ Đang gửi báo cáo lương tháng ${curMonth}/${curYear} tới Telegram...`, true);
+    const res = await sendTelegramMessage(text);
+    if (res.ok) {
+        setTelegramFeedback(`✅ Đã gửi báo cáo lương tháng ${curMonth}/${curYear} lên Telegram!`, true);
+        showToast(`Đã gửi báo cáo lương tháng ${curMonth}/${curYear}!`, 'success');
+    } else {
+        setTelegramFeedback(`❌ Gửi thất bại: <b>${escapeTelegramHTML(res.error)}</b>`, false);
+    }
+}
+
 async function notifyTelegramOnNewCourse(courseData) {
     if (!state.telegramSettings.autoOnCreate) return;
     if (!state.telegramSettings.botToken || !state.telegramSettings.chatId) return;
@@ -3576,6 +3634,7 @@ window.testTelegramConnection = testTelegramConnection;
 window.sendTodayToTelegram = sendTodayToTelegram;
 window.sendTomorrowToTelegram = sendTomorrowToTelegram;
 window.sendUpcomingToTelegram = sendUpcomingToTelegram;
+window.sendMonthlySalaryToTelegram = sendMonthlySalaryToTelegram;
 window.exportScheduleForGitHubActions = exportScheduleForGitHubActions;
 window.syncTelegramCommands = syncTelegramCommands;
 
