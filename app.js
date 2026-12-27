@@ -211,6 +211,10 @@ function calculateSessionSalary(session, hourlyRate) {
                 salary = 80000 + 30000 * trialStudents;
                 noteDesc = `Trải nghiệm Offline (${trialStudents} HS: 80k + 30k*${trialStudents})`;
                 break;
+            case 'online_per_student_40k':
+                salary = 40000 * trialStudents;
+                noteDesc = `Trải nghiệm Online (${trialStudents} bé: 40k×${trialStudents})`;
+                break;
             case 'offline_cancel_none':
                 salary = 0;
                 noteDesc = 'Trải nghiệm Offline hủy: GV chưa đến (0đ)';
@@ -2136,6 +2140,7 @@ function renderModalEventsList(dateStr) {
                                     <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Hình thức Trial</label>
                                     <select id="edit-trial-type-${ev.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
                                         <option value="offline_normal" ${ev.trialType === 'offline_normal' ? 'selected' : ''}>Offline (80k + 30k/HS)</option>
+                                        <option value="online_per_student_40k" ${ev.trialType === 'online_per_student_40k' ? 'selected' : ''}>Online theo sĩ số (40k/bé)</option>
                                         <option value="offline_cancel_arrived_50k" ${ev.trialType === 'offline_cancel_arrived_50k' ? 'selected' : ''}>Offline hủy trực 30p (50k)</option>
                                         <option value="offline_cancel_full_80k" ${ev.trialType === 'offline_cancel_full_80k' ? 'selected' : ''}>Offline hủy trực 3h (80k)</option>
                                         <option value="offline_cancel_none" ${ev.trialType === 'offline_cancel_none' ? 'selected' : ''}>Offline hủy chưa đến (0đ)</option>
@@ -3460,9 +3465,7 @@ function parseTelegramCommandToEvent(rawText) {
         let trialType = 'offline_normal';
         if (branch === 'MindX Online') {
             if (/hủy|huy/i.test(lower)) trialType = 'online_cancel_40k';
-            else if (studentCount <= 1) trialType = 'online_1hs_40k';
-            else if (studentCount === 2) trialType = 'online_2hs_60k';
-            else trialType = 'online_3hs_80k';
+            else trialType = 'online_per_student_40k';
         } else if (/hủy|huy/i.test(lower)) {
             trialType = /3h|đủ ca/i.test(lower) ? 'offline_cancel_full_80k' : 'offline_cancel_arrived_50k';
         }
@@ -3771,6 +3774,17 @@ function setupTrialModalValidation() {
     });
     const modeEl = document.getElementById('trial-mode');
     if (modeEl) modeEl.addEventListener('change', updateTrialLivePreview);
+    const branchEl = document.getElementById('trial-branch');
+    if (branchEl && modeEl) {
+        branchEl.addEventListener('change', () => {
+            if (branchEl.value === 'MindX Online' && modeEl.value === 'offline_normal') {
+                modeEl.value = 'online_per_student_40k';
+            } else if (branchEl.value !== 'MindX Online' && modeEl.value === 'online_per_student_40k') {
+                modeEl.value = 'offline_normal';
+            }
+            updateTrialLivePreview();
+        });
+    }
     const stuEl = document.getElementById('trial-students');
     if (stuEl) stuEl.addEventListener('input', updateTrialLivePreview);
 }
