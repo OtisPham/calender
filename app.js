@@ -99,6 +99,36 @@ function initStorage() {
         if (Array.isArray(savedPresets)) {
             state.customTimePresets = savedPresets;
         }
+
+        if (!localStorage.getItem('seed_trial_20261227_long')) {
+            const existsLong = state.sessions.some(s => s.id === 'trial-seed-20261227-long');
+            if (!existsLong) {
+                const seedTrial = {
+                    id: 'trial-seed-20261227-long',
+                    courseId: null,
+                    isSingleSession: true,
+                    courseTitle: 'Trial Online - Bé Long (Lớp 6)',
+                    title: 'Trial Online - Bé Long (Lớp 6)',
+                    branch: 'MindX Online',
+                    location: 'MindX Online',
+                    date: '2026-12-27',
+                    startTime: '12:00',
+                    endTime: '13:30',
+                    role: 'LEC',
+                    jobType: 'trial',
+                    trialType: 'online_per_student_40k',
+                    trialStudents: 1,
+                    studentCount: 1,
+                    note: '1 bé Long - Lớp 6 (40.000đ)',
+                    status: 'safe',
+                    createdAt: '2026-12-27T12:22:08+07:00'
+                };
+                seedTrial.salaryInfo = calculateSessionSalary(seedTrial, state.salarySettings.hourlyRate);
+                state.sessions.push(seedTrial);
+                localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
+            }
+            localStorage.setItem('seed_trial_20261227_long', '1');
+        }
     } catch (e) {
         console.error('Lỗi khi đọc LocalStorage:', e);
     }
